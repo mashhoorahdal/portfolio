@@ -4,7 +4,6 @@ import Lenis from 'lenis';
 import Navbar from './components/Navbar/Navbar';
 import Footer from './components/Footer/Footer';
 import ScrollToTop from './components/ScrollToTop/ScrollToTop';
-import CustomCursor from './components/CustomCursor/CustomCursor';
 import BackgroundFX from './components/BackgroundFX/BackgroundFX';
 
 const App = () => {
@@ -99,7 +98,6 @@ const App = () => {
       </main>
       <Footer />
       <ScrollToTop />
-      <CustomCursor />
     </div>
   );
 };
