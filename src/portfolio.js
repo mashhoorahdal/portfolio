@@ -21,6 +21,23 @@ const about = {
 const projects = [
   // projects can be added an removed
   // if there are no projects, Projects section won't show up
+  // livePreview: a path starting with "/" is a page on this site
+  {
+    name: "Résumé RAG",
+    description:
+      "Ask questions about my résumé and get the matching lines back, with scores. This is the retrieval half of RAG, running entirely in the browser: it splits the PDF into one entry per fact, embeds each with a small BGE model, and ranks them by meaning plus rare keywords. Unrelated questions should get no match instead of a guess. I check it against a set of questions with known answers.",
+    stack: ["RAG", "Embeddings", "transformers.js", "React"],
+    sourceCode: "https://github.com/mashhoorahdal/portfolio",
+    livePreview: "/lab/rag-chat",
+  },
+  {
+    name: "viralScale",
+    description:
+      "AI video editor built on a two-agent LangGraph pipeline. One agent writes the script, the other proposes timeline edits, and every edit waits for the user to accept or reject it.",
+    stack: ["LangGraph", "FastAPI", "Next.js", "WebSockets"],
+    sourceCode: "",
+    livePreview: "",
+  },
   {
     name: "PyPI Warehouse (Open Source)",
     description:
@@ -57,7 +74,7 @@ const skillCategories = [
   },
   {
     name: "AI / ML",
-    items: ["RAG (AI)", "MCP", "LLM Agents", "LangChain", "OpenAI", "HuggingFace", "Vector DBs"],
+    items: ["RAG (AI)", "MCP", "LLM Agents", "LangGraph", "LangChain", "OpenAI", "HuggingFace", "Vector DBs"],
   },
   {
     name: "Platform & Infra",
@@ -128,7 +145,7 @@ const experiences = [
           "Synced cloud cost and inventory automatically and added HTTP/SSL uptime checks with second-node confirmation.",
           "Ship with canary + auto-revert rollouts on Nomad behind Traefik, via GitLab CI.",
         ],
-        tech: ["Django", "React", "TypeScript", "Celery", "PostgreSQL", "Nomad", "Traefik", "GitLab CI"],
+        tech: ["Django", "React", "TypeScript", "PostgreSQL", "Nomad", "Traefik", "GitLab CI"],
       },
       {
         name: "Distributed Tracing",
@@ -143,8 +160,10 @@ const experiences = [
         name: "AI Ops",
         summary: "AI on top of the platform so engineers get answers without clicking through dashboards.",
         bullets: [
-          "Built an MCP server (25+ tools) so engineers query the fleet from Claude Code.",
-          "Built an LLM agent that investigates new alerts and posts a root-cause report to the alert thread.",
+          "Built an LLM agent that investigates new alerts and posts the likely cause, evidence, and next steps to the alert thread.",
+          "Added guardrails: step and time limits, schema-checked reports, a backup model, and low confidence when no evidence is linked.",
+          "Built an MCP server (25+ tools) so engineers query the fleet from Claude Code, with a 22-question eval set that checks answers against live SQL.",
+          "Built plain-English search where the LLM writes SQL and a parser-based guard allows only read queries on approved tables.",
         ],
         tech: ["MCP", "LLM Agents", "Anthropic", "OpenAI", "Python"],
       },

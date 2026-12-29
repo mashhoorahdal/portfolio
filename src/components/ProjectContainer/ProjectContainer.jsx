@@ -1,7 +1,10 @@
 import { useRef } from 'react';
 import { motion, useMotionTemplate, useMotionValue } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { GithubIcon } from '../icons/Brand';
+
+const iconLink = 'p-2 rounded-full hover:text-accent hover:bg-bg-alt transition-colors';
 
 const ProjectCard = ({ project, index = 0, featured = false }) => {
   const ref = useRef(null);
@@ -19,7 +22,7 @@ const ProjectCard = ({ project, index = 0, featured = false }) => {
 
   // Bento layout: first card spans more
   const spanClass = featured
-    ? 'md:col-span-4 md:row-span-2'
+    ? 'md:col-span-4'
     : index % 5 === 1
     ? 'md:col-span-2'
     : index % 5 === 2
@@ -59,18 +62,27 @@ const ProjectCard = ({ project, index = 0, featured = false }) => {
                 target="_blank"
                 rel="noreferrer"
                 aria-label={`${project.name} source`}
-                className="p-2 rounded-full hover:text-accent hover:bg-bg-alt transition-colors"
+                className={iconLink}
               >
                 <GithubIcon className="h-4 w-4" />
               </a>
             )}
-            {project.livePreview && (
+            {project.livePreview?.startsWith('/') && (
+              <Link
+                to={project.livePreview}
+                aria-label={`${project.name} live preview`}
+                className={iconLink}
+              >
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            )}
+            {project.livePreview && !project.livePreview.startsWith('/') && (
               <a
                 href={project.livePreview}
                 target="_blank"
                 rel="noreferrer"
                 aria-label={`${project.name} live preview`}
-                className="p-2 rounded-full hover:text-accent hover:bg-bg-alt transition-colors"
+                className={iconLink}
               >
                 <ArrowUpRight className="h-4 w-4" />
               </a>
