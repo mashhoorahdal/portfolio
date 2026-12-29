@@ -56,10 +56,28 @@ export async function extractPdfLines() {
 const joinWrapped = (text, next) =>
   /[a-z]-$/.test(text) && /^[a-z]/.test(next) ? text.slice(0, -1) + next : `${text} ${next}`;
 
+const MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+const DATE_RANGE = /([A-Z][a-z]{2})[a-z]* (\d{4}) ?[-–—] ?(?:([A-Z][a-z]{2})[a-z]* (\d{4})|Present)/g;
+const plural = (n, unit) => (n ? `${n} ${unit}${n === 1 ? '' : 's'}` : '');
+
+// A résumé lists dates, never the total, so "how much experience" has no line
+// to find. Counts each month once, because overlapping roles share months.
+export function totalExperience(text, now = new Date()) {
+  const monthIndex = (name, year) => Number(year) * 12 + MONTHS.indexOf(name.toLowerCase());
+  const worked = new Set();
+  for (const [, m1, y1, m2, y2] of text.matchAll(DATE_RANGE)) {
+    const end = m2 ? monthIndex(m2, y2) : now.getFullYear() * 12 + now.getMonth();
+    for (let m = monthIndex(m1, y1); m < end; m++) worked.add(m);
+  }
+  return [plural(Math.floor(worked.size / 12), 'year'), plural(worked.size % 12, 'month')]
+    .filter(Boolean)
+    .join(' ');
+}
+
 // One chunk per fact: a bullet, a skills row, or an entry heading (role,
 // project, degree). Bullets remember the entry they sit under, so "Built
 // Stripe billing" still knows which job it belongs to.
-export function chunkLines(lines) {
+export function chunkLines(lines, now = new Date()) {
   const chunks = [];
   let section = 'Contact';
   let entry = '';
@@ -99,6 +117,13 @@ export function chunkLines(lines) {
   }
   flushBullet();
   flushHeading();
+
+  const roles = chunks.filter((c) => c.section === 'Experience' && !c.context);
+  const total = totalExperience(roles.map((c) => c.text).join('\n'), now);
+  if (total) {
+    section = 'Experience';
+    push(`${total} of professional experience`, CALCULATED);
+  }
   return chunks;
 }
 
@@ -110,7 +135,12 @@ const SECTION_HINTS = {
   'open source': 'open source contributions',
 };
 
+const CALCULATED = 'Calculated from the job dates in this résumé';
+
 const describe = ({ section, context, text }) => {
+  if (context === CALCULATED) {
+    return 'total years of experience, how much experience, how long he has worked';
+  }
   if (section === 'Experience' && !context) {
     return /\bpresent\b/i.test(text) ? 'current job, employer, company' : 'previous job';
   }

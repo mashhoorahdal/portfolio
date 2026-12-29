@@ -120,7 +120,8 @@ const How = () => (
       </p>
       <p>
         Honest scope: this is retrieval only. No language model rewrites the answers, so what you
-        see is exactly what the search found in the PDF. Your questions never leave the browser.
+        see is text from the PDF. The one exception is total experience, which is calculated from
+        the job dates and labelled that way. Your questions never leave the browser.
       </p>
     </div>
   </Step>
