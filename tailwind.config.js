@@ -4,6 +4,10 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
+      screens: {
+        // Phones held sideways, or upright with the keyboard open.
+        short: { raw: '(max-height: 480px)' },
+      },
       colors: {
         bg: {
           DEFAULT: 'rgb(var(--bg) / <alpha-value>)',

@@ -35,30 +35,14 @@ const Step = ({ status = 'done', title, children }) => (
   </div>
 );
 
-export const Welcome = ({ suggestions, onAsk }) => (
-  <div className="rounded-lg border border-accent/40 p-4 sm:p-5 grid gap-4 sm:gap-8 sm:grid-cols-[auto_minmax(0,1fr)]">
-    <div className="space-y-3">
+export const Welcome = () => (
+  <div className="flex min-h-full flex-col items-center justify-center gap-4 text-center">
+    <div className="short:hidden">
       <AsciiLogo />
-      <p className="hidden sm:block text-fg-muted">résumé search</p>
     </div>
-    <div className="space-y-4 min-w-0">
-      <p className="text-fg-muted">
-        Ask about my work and get the matching lines from my résumé. Everything runs in your
-        browser. The first question downloads a ~35 MB search model, which is then cached.
-      </p>
-      <div>
-        <p className="text-fg">Try asking</p>
-        <ul className="mt-1 sm:space-y-1">
-          {suggestions.map((question) => (
-            <li key={question}>
-              <button type="button" onClick={() => onAsk(question)} className={`w-full sm:w-auto min-h-11 sm:min-h-0 ${linkButton}`}>
-                {question}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
+    <p className="max-w-[60ch] text-fg-muted">
+      Get the matching lines from my résumé. The first question downloads a ~35 MB search model.
+    </p>
   </div>
 );
 

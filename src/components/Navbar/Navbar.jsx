@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Moon, Sun, FlaskConical } from 'lucide-react';
+import { Moon, Sun, FlaskConical, MessageSquare } from 'lucide-react';
 import { ThemeContext } from '../../contexts/theme';
 import { projects, skillCategories, contact, experiences } from '../../portfolio';
 import Logo from '../icons/Logo';
@@ -12,6 +12,11 @@ const SECTIONS = [
   { id: 'timeline', label: 'Experience', show: () => experiences?.length },
   { id: 'skills', label: 'Skills', show: () => skillCategories.length },
   { id: 'contact', label: 'Contact', show: () => contact.email },
+];
+
+const PAGE_LINKS = [
+  { path: '/ask', label: 'Ask', icon: MessageSquare },
+  { path: '/lab', label: 'Lab', icon: FlaskConical },
 ];
 
 const Navbar = () => {
@@ -117,24 +122,30 @@ const Navbar = () => {
                 </li>
               );
             })}
-            <li>
-              <Link
-                to="/lab"
-                className={linkClass(location.pathname.startsWith('/lab'))}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <FlaskConical className="h-3.5 w-3.5" />
-                  Lab
-                </span>
-                {location.pathname.startsWith('/lab') && (
-                  <motion.span
-                    layoutId="nav-active"
-                    className="absolute inset-0 -z-10 rounded-full bg-bg-card border border-border"
-                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                  />
-                )}
-              </Link>
-            </li>
+            {PAGE_LINKS.map(({ path, label, icon: Icon }) => {
+              const isActive = location.pathname.startsWith(path);
+              return (
+                <li key={path}>
+                  <Link
+                    to={path}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={linkClass(isActive)}
+                  >
+                    <span className="inline-flex items-center gap-1.5 align-bottom">
+                      <Icon className="h-3.5 w-3.5" />
+                      {label}
+                    </span>
+                    {isActive && (
+                      <motion.span
+                        layoutId="nav-active"
+                        className="absolute inset-0 -z-10 rounded-full bg-bg-card border border-border"
+                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                      />
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
 
           <div className="flex items-center gap-1 -mr-3 md:gap-2 md:mr-0">

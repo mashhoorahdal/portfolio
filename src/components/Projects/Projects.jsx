@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { ArrowRight } from 'lucide-react';
 import { projects } from '../../portfolio';
 import ProjectCard from '../ProjectContainer/ProjectContainer';
 
@@ -60,6 +62,14 @@ const Projects = () => {
             />
           ))}
         </div>
+
+        <Link
+          to="/lab"
+          className="group mt-6 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent hover:underline underline-offset-4"
+        >
+          Try the DAG playground in the Lab
+          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+        </Link>
       </div>
     </section>
   );

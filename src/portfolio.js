@@ -28,7 +28,7 @@ const projects = [
       "Ask questions about my résumé and get the matching lines back, with scores. This is the retrieval half of RAG, running entirely in the browser: it splits the PDF into one entry per fact, embeds each with a small BGE model, and ranks them by meaning plus rare keywords. Unrelated questions should get no match instead of a guess. I check it against a set of questions with known answers.",
     stack: ["RAG", "Embeddings", "transformers.js", "React"],
     sourceCode: "https://github.com/mashhoorahdal/portfolio",
-    livePreview: "/lab/rag-chat",
+    livePreview: "/ask",
   },
   {
     name: "viralScale",

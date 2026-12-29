@@ -6,17 +6,17 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://mashhoorahdal.github.io/portfolio/lab</loc>
+    <loc>https://mashhoorahdal.github.io/portfolio/lab/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://mashhoorahdal.github.io/portfolio/lab/rag-chat</loc>
+    <loc>https://mashhoorahdal.github.io/portfolio/ask/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://mashhoorahdal.github.io/portfolio/lab/dag-playground</loc>
+    <loc>https://mashhoorahdal.github.io/portfolio/lab/dag-playground/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

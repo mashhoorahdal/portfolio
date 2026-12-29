@@ -140,27 +140,25 @@
     padding-bottom: env(safe-area-inset-bottom);
     transition: transform 150ms ease-out 250ms;
   }
-  .above-tab-bar {
-    bottom: var(--tab-bar);
-    transition: bottom 150ms ease-out 250ms;
+  /* A page that fills the screen above the tab bar and never scrolls itself. */
+  .app-screen {
+    height: 100vh;
+    height: 100dvh;
+    padding-bottom: var(--tab-bar);
+    transition: padding-bottom 150ms ease-out 250ms;
   }
   :root:has(input:not([type='range']):focus, textarea:focus) .tab-bar {
     transform: translateY(100%);
     transition-delay: 0ms;
   }
-  :root:has(input:not([type='range']):focus, textarea:focus) .above-tab-bar {
-    bottom: 0;
+  :root:has(input:not([type='range']):focus, textarea:focus) .app-screen {
+    padding-bottom: 0;
     transition-delay: 0ms;
   }
   @media (prefers-reduced-motion: reduce) {
     .tab-bar,
-    .above-tab-bar {
+    .app-screen {
       transition-duration: 0ms;
-    }
-  }
-  @screen sm {
-    .above-tab-bar {
-      bottom: 0;
     }
   }
 

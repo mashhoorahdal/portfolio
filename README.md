@@ -6,7 +6,7 @@ Live: https://mashhoorahdal.github.io/portfolio
 
 ## Features
 
-- **Résumé chat** (`/lab/rag-chat`): ask about my work and get the matching lines from my résumé PDF. Runs entirely in the browser.
+- **Résumé chat** (`/ask`): ask about my work and get the matching lines from my résumé PDF. Runs entirely in the browser.
 - **DAG playground** (`/lab/dag-playground`): build a task graph and run it with retries, backoff and failure propagation.
 - **Mobile layout**: bottom tab bar on phones, with the résumé chat one tap away.
 - **Contact form**: FormSubmit with client-side spam checks, and a mailto fallback when no key is set.
@@ -45,15 +45,16 @@ It currently gets 86 of 91 right, and exits with an error below 90%. Run it afte
 src/
 ├── main.jsx             # Entry and routes
 ├── App.jsx              # Layout, smooth scroll
+├── pageMeta.js          # Titles and preview text; the build writes one HTML file per page listed here
 ├── portfolio.js         # Site content: about, projects, skills, experience
 ├── components/          # Page sections, navigation, background
-├── pages/               # Home, Lab, Experiment, NotFound
+├── pages/               # Home, Ask, Lab, Experiment, NotFound
 ├── experiments/
-│   ├── index.js         # Experiment registry
-│   ├── RagChat.jsx      # Résumé chat
-│   ├── rag/             # PDF parsing, search, transcript
+│   ├── index.js         # Lab experiment registry
 │   ├── DagPlayground.jsx
-│   └── dag/             # DAG engine
+│   ├── dag/             # DAG engine, drawing, Lab preview
+│   ├── RagChat.jsx      # Résumé chat, shown at /ask
+│   └── rag/             # PDF parsing, search, transcript
 ├── contexts/            # Theme
 └── utils/
 scripts/rag-eval.mjs     # Résumé chat accuracy test
@@ -112,12 +113,15 @@ The home page intro is in `src/components/Hero/Hero.jsx`. To update the résumé
 ## Adding an Experiment
 
 1. Create `src/experiments/MyExperiment.jsx` exporting a default React component.
-2. Register it in `src/experiments/index.js` with a slug, title, blurb, tags, accent, and component.
-3. It auto-appears on `/lab` and is reachable at `/lab/:slug`. Add the page to `public/sitemap.xml` too.
+2. Register it in `src/experiments/index.js` with a slug, title, blurb, tags, `Component`, and a small `Preview` for the Lab page.
+3. It auto-appears on `/lab` and is reachable at `/lab/:slug`.
+4. Add the path to `src/pageMeta.js` so GitHub Pages serves it as a real page, and to `public/sitemap.xml`.
 
 ## Deploy
 
 Pushing to `main` builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`).
+
+The build writes an `index.html` for each path in `src/pageMeta.js`. Any other path falls back to `public/404.html`. `/lab/rag-chat`, the old address of the chat, redirects to `/ask` and must stay listed: the link has been sent out.
 
 ## Releases
 

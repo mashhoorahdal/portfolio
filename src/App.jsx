@@ -1,13 +1,15 @@
 import { useEffect } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useMatch } from 'react-router-dom';
 import Lenis from 'lenis';
 import Navbar from './components/Navbar/Navbar';
 import Footer from './components/Footer/Footer';
 import ScrollToTop from './components/ScrollToTop/ScrollToTop';
 import BackgroundFX from './components/BackgroundFX/BackgroundFX';
+import { titleFor } from './pageMeta';
 
 const App = () => {
   const location = useLocation();
+  const onAsk = useMatch('/ask'); // the chat fills the screen, so no footer
 
   useEffect(() => {
     const lenis = new Lenis({
@@ -52,6 +54,10 @@ const App = () => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [location.pathname, location.hash]);
 
+  useEffect(() => {
+    document.title = titleFor(location.pathname);
+  }, [location.pathname]);
+
   // Fire a GA4 page_view on every route change (SPA — no full reloads).
   useEffect(() => {
     if (!window.gtag) return;
@@ -91,13 +97,18 @@ const App = () => {
   }, [location.pathname]);
 
   return (
-    <div id="top" className="relative min-h-screen pb-[var(--tab-bar)] overflow-x-hidden supports-[overflow:clip]:overflow-x-clip">
+    <div
+      id="top"
+      className={`relative overflow-x-hidden supports-[overflow:clip]:overflow-x-clip ${
+        onAsk ? 'app-screen' : 'min-h-screen pb-[var(--tab-bar)]'
+      }`}
+    >
       <BackgroundFX />
       <Navbar />
-      <main className="relative z-10">
+      <main className={`relative z-10 ${onAsk ? 'h-full' : ''}`}>
         <Outlet />
       </main>
-      <Footer />
+      {!onAsk && <Footer />}
       <ScrollToTop />
     </div>
   );

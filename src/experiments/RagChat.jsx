@@ -14,17 +14,20 @@ import {
 import { COMMANDS, Entry, Failure, Loading, Welcome } from './rag/Transcript';
 
 const SUGGESTIONS = [
-  'What has he done with Kafka?',
-  'Tell me about his billing work',
+  'How much experience?',
   'Has he built LLM agents?',
-  'Open source contributions?',
+  'What did he do with Kafka?',
+  'How do I contact him?',
 ];
 
-// On phones the transcript flows with the page instead of scrolling itself.
-const flowsWithPage = (box) => getComputedStyle(box).overflowY === 'visible';
+const HOW_ENTRIES = [
+  { id: 'how-asked', type: 'user', text: '/how' },
+  { id: 'how', type: 'how' },
+];
 
-const RagChat = () => {
-  const [entries, setEntries] = useState([]);
+// `showHow` opens with the explanation already in the transcript.
+const RagChat = ({ showHow = false }) => {
+  const [entries, setEntries] = useState(showHow ? HOW_ENTRIES : []);
   const [input, setInput] = useState('');
   const [phase, setPhase] = useState('idle'); // idle | loading | searching | ready | error
   const [stage, setStage] = useState('pdf');
@@ -39,18 +42,17 @@ const RagChat = () => {
   const transcriptRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Bring the latest question to the top. On phones the transcript is part of
-  // the page, so the page scrolls. Elsewhere it is a box of its own, and
-  // scrollIntoView would drag the whole page along.
+  // Bring the latest question to the top of the transcript. Scrolls that box
+  // only: scrollIntoView would drag the whole page along.
   useEffect(() => {
     const box = transcriptRef.current;
     const questions = box?.querySelectorAll('[data-entry="user"]');
     if (!questions?.length) return;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const behavior = calm ? 'auto' : 'smooth';
-    const latest = questions[questions.length - 1];
-    if (flowsWithPage(box)) latest.scrollIntoView({ behavior });
-    else box.scrollTo({ top: latest.offsetTop - 16, behavior });
+    box.scrollTo({
+      top: questions[questions.length - 1].offsetTop - 16,
+      behavior: calm ? 'auto' : 'smooth',
+    });
   }, [entries, phase]);
 
   const add = (...items) =>
@@ -109,9 +111,6 @@ const RagChat = () => {
       const last = list.findLast((e) => e.type === 'user' && e.text === pending);
       return pending && last ? [last] : [];
     });
-    // Next frame, once the transcript has shrunk.
-    const box = transcriptRef.current;
-    if (flowsWithPage(box)) requestAnimationFrame(() => box.scrollIntoView());
   };
 
   const submit = (raw) => {
@@ -166,8 +165,10 @@ const RagChat = () => {
     ? COMMANDS.filter((c) => c.name.startsWith(input.trim().toLowerCase()))
     : [];
 
+  const started = entries.length > 0;
+
   return (
-    <div className="-mx-3 sm:mx-0 rounded-xl border border-border-strong bg-bg font-mono text-sm sm:text-[13px] leading-relaxed shadow-glow">
+    <div className="flex h-full flex-col rounded-xl border border-border-strong bg-bg font-mono text-sm sm:text-[13px] leading-relaxed shadow-glow">
       <div
         ref={transcriptRef}
         data-lenis-prevent
@@ -176,11 +177,11 @@ const RagChat = () => {
         aria-label="Résumé search transcript"
         tabIndex={0}
         onClick={focusPrompt}
-        className="relative scroll-mt-20 sm:h-[min(34rem,70vh)] sm:overflow-y-auto rounded-t-xl p-3 sm:p-5 space-y-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-t-xl p-3 sm:p-5 space-y-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
       >
-        <Welcome suggestions={SUGGESTIONS} onAsk={submit} />
+        {!started && <Welcome />}
         {entries.map((entry) => (
-          <div key={entry.id} data-entry={entry.type} className="scroll-mt-20">
+          <div key={entry.id} data-entry={entry.type}>
             <Entry entry={entry} />
           </div>
         ))}
@@ -190,67 +191,104 @@ const RagChat = () => {
         )}
       </div>
 
-      <div className="above-tab-bar sticky sm:relative rounded-b-xl bg-bg p-3 sm:px-5 sm:pb-4">
-        {matchingCommands.length > 0 && (
-          <ul className="absolute bottom-full inset-x-3 sm:inset-x-5 rounded-lg border border-border-strong bg-bg-alt px-3 py-2 text-fg-muted">
-            {matchingCommands.map(({ name, text }) => (
-              <li key={name}>
-                <button
-                  type="button"
-                  onClick={() => submit(name)}
-                  className="grid w-full items-center min-h-11 sm:min-h-0 grid-cols-[5rem_minmax(0,1fr)] text-left hover:text-fg rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <span className="text-accent">{name}</span>
-                  <span>{text}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <form
-          onClick={() => inputRef.current?.focus({ preventScroll: true })}
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit(input);
-          }}
-          className="flex items-center gap-2 rounded-lg border border-border-strong px-3 transition-colors focus-within:border-accent focus-within:ring-1 focus-within:ring-accent"
+      <div className="shrink-0 p-3 pb-0 sm:px-5 sm:pb-2">
+        {/* Two by two on a phone until the first question, then one swipeable row. */}
+        <ul
+          aria-label="Suggested questions"
+          className={`-mx-3 mb-3 px-3 gap-2 sm:mx-0 sm:px-0 sm:flex sm:flex-wrap short:flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+            started ? 'flex short:hidden' : 'grid grid-cols-2 short:flex'
+          }`}
         >
-          <span aria-hidden="true" className="text-accent">
-            &gt;
-          </span>
-          <label htmlFor="resume-question" className="sr-only">
-            Ask about my experience, or type a slash command
-          </label>
-          <input
-            id="resume-question"
-            ref={inputRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={onKeyDown}
-            placeholder="Ask about my experience"
-            autoComplete="off"
-            spellCheck={false}
-            enterKeyHint="send"
-            className="min-w-0 flex-1 bg-transparent py-2.5 text-base sm:text-[13px] text-fg caret-accent placeholder:text-fg-muted outline-none"
-          />
-          <button
-            type="submit"
-            aria-label="Send"
-            className="sm:hidden -mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-accent"
+          {SUGGESTIONS.map((question) => (
+            <li key={question} className="shrink-0">
+              <button
+                type="button"
+                disabled={working}
+                onClick={() => submit(question)}
+                className={`h-full w-full min-h-11 sm:min-h-9 rounded-lg border border-border-strong px-3 py-1.5 text-left leading-snug text-accent transition-colors hover:border-accent active:bg-accent/10 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:whitespace-nowrap short:whitespace-nowrap ${
+                  started ? 'whitespace-nowrap' : ''
+                }`}
+              >
+                {question}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="relative">
+          {matchingCommands.length > 0 && (
+            <ul className="absolute bottom-full inset-x-0 z-10 mb-2 rounded-lg border border-border-strong bg-bg-alt px-3 py-2 text-fg-muted">
+              {matchingCommands.map(({ name, text }) => (
+                <li key={name}>
+                  <button
+                    type="button"
+                    onClick={() => submit(name)}
+                    className="grid w-full items-center min-h-11 sm:min-h-0 grid-cols-[5rem_minmax(0,1fr)] text-left hover:text-fg rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <span className="text-accent">{name}</span>
+                    <span>{text}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form
+            onClick={() => inputRef.current?.focus({ preventScroll: true })}
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit(input);
+            }}
+            className="flex items-center gap-2 rounded-lg border border-border-strong px-3 transition-colors focus-within:border-accent focus-within:ring-1 focus-within:ring-accent"
           >
-            <ArrowUp className="h-5 w-5" />
+            <span aria-hidden="true" className="text-accent">
+              &gt;
+            </span>
+            <label htmlFor="resume-question" className="sr-only">
+              Ask about my experience, or type a slash command
+            </label>
+            <input
+              id="resume-question"
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={onKeyDown}
+              placeholder="Ask about my experience"
+              autoComplete="off"
+              spellCheck={false}
+              enterKeyHint="send"
+              className="min-w-0 flex-1 bg-transparent py-2.5 text-base sm:text-[13px] text-fg caret-accent placeholder:text-fg-muted outline-none"
+            />
+            <button
+              type="submit"
+              aria-label="Send"
+              className="sm:hidden -mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-accent"
+            >
+              <ArrowUp className="h-5 w-5" />
+            </button>
+          </form>
+        </div>
+        <div className="flex items-center justify-between gap-4 text-xs text-fg-muted">
+          <button
+            type="button"
+            onClick={() => submit('/how')}
+            className="min-h-11 sm:min-h-9 rounded-sm px-3 text-accent underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            How it works
           </button>
-        </form>
-        <p className="mt-2 flex flex-wrap justify-between gap-x-4 px-3 text-xs text-fg-muted">
-          <span>/help for commands</span>
-          <span className={working ? '' : 'hidden sm:inline'}>
-            {working
-              ? 'Working on your question'
-              : indexRef.current
-                ? `${MODEL_ID.split('/')[1]}, ${indexRef.current.chunks.length} entries`
-                : 'Runs in your browser'}
-          </span>
-        </p>
+          <p className="flex gap-4 px-3">
+            {working ? (
+              'Working on your question'
+            ) : (
+              <>
+                <span>/help for commands</span>
+                <span className="hidden sm:inline">
+                  {indexRef.current
+                    ? `${MODEL_ID.split('/')[1]}, ${indexRef.current.chunks.length} entries`
+                    : 'Runs in your browser'}
+                </span>
+              </>
+            )}
+          </p>
+        </div>
       </div>
     </div>
   );

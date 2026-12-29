@@ -1,14 +1,12 @@
 import { Link } from 'react-router-dom';
 import { Briefcase, FolderGit2, House, Mail, MessageSquare } from 'lucide-react';
 
-const ASK_PATH = '/lab/rag-chat';
-
 // `section` is an id on the home page; `path` is a page of its own.
 const TABS = [
   { label: 'Home', icon: House, section: 'top' },
   { label: 'Experience', icon: Briefcase, section: 'timeline' },
   { label: 'Projects', icon: FolderGit2, section: 'projects' },
-  { label: 'Ask', icon: MessageSquare, path: ASK_PATH, name: 'Ask my résumé' },
+  { label: 'Ask', icon: MessageSquare, path: '/ask', name: 'Ask my résumé' },
   { label: 'Contact', icon: Mail, section: 'contact' },
 ];
 
@@ -32,7 +30,7 @@ const TabBar = ({ pathname, activeSection, onSection }) => {
     >
       <ul className="grid grid-cols-5 px-1">
         {TABS.map(({ label, icon: Icon, section, path, name }) => {
-          const isActive = path ? pathname === path : section === currentSection;
+          const isActive = path ? pathname.startsWith(path) : section === currentSection;
           const content = (
             <>
               <Icon className="h-5 w-5" aria-hidden="true" />

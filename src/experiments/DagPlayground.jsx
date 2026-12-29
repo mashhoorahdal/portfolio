@@ -1,28 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Square, RotateCcw, Plus, Trash2, Link2 } from 'lucide-react';
 import {
-  STATUS,
   MAX_RETRIES,
   PRESETS,
   createRun,
   createsCycle,
   advance,
 } from './dag/engine';
+import { DagEdges, DagNode, NODE_H, NODE_W } from './dag/Graph';
 
-const NODE_W = 132;
-const NODE_H = 44;
 const CANVAS_W = 880;
 const CANVAS_H = 360;
-
-const STATUS_STYLE = {
-  [STATUS.PENDING]: { fill: 'rgba(120,120,140,0.12)', stroke: 'rgba(140,140,160,0.5)', text: 'PENDING', dot: '#8c8ca0' },
-  [STATUS.QUEUED]: { fill: 'rgba(56,189,248,0.12)', stroke: '#38bdf8', text: 'QUEUED', dot: '#38bdf8' },
-  [STATUS.RUNNING]: { fill: 'rgba(251,191,36,0.14)', stroke: '#fbbf24', text: 'RUNNING', dot: '#fbbf24' },
-  [STATUS.SUCCESS]: { fill: 'rgba(52,211,153,0.14)', stroke: '#34d399', text: 'SUCCESS', dot: '#34d399' },
-  [STATUS.RETRYING]: { fill: 'rgba(251,146,60,0.14)', stroke: '#fb923c', text: 'RETRYING', dot: '#fb923c' },
-  [STATUS.FAILED]: { fill: 'rgba(251,113,133,0.14)', stroke: '#fb7185', text: 'FAILED', dot: '#fb7185' },
-  [STATUS.UPSTREAM_FAILED]: { fill: 'rgba(120,120,140,0.08)', stroke: 'rgba(140,140,160,0.35)', text: 'SKIPPED', dot: '#6b6b80' },
-};
 
 const EVENT_COLOR = {
   node_queued: 'text-sky-400',
@@ -34,8 +22,6 @@ const EVENT_COLOR = {
   node_skipped: 'text-fg-subtle',
   run_finished: 'text-accent',
 };
-
-const edgeKey = (e) => `${e.from}->${e.to}`;
 
 const DagPlayground = () => {
   const [nodes, setNodes] = useState(PRESETS.etl.nodes);
@@ -206,25 +192,6 @@ const DagPlayground = () => {
     resetRun();
   };
 
-  const edgePath = (e) => {
-    const a = nodeById[e.from];
-    const b = nodeById[e.to];
-    if (!a || !b) return '';
-    const x1 = a.x + NODE_W;
-    const y1 = a.y + NODE_H / 2;
-    const x2 = b.x;
-    const y2 = b.y + NODE_H / 2;
-    const mx = (x1 + x2) / 2;
-    return `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
-  };
-
-  const edgeStroke = (e) => {
-    const from = statusOf(e.from);
-    if (from === STATUS.SUCCESS) return '#34d399';
-    if (from === STATUS.FAILED) return '#fb7185';
-    return 'rgba(140,140,160,0.4)';
-  };
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -344,84 +311,17 @@ const DagPlayground = () => {
               setConnectFrom(null);
             }}
           >
-            <defs>
-              <marker
-                id="dag-arrow"
-                viewBox="0 0 10 10"
-                refX="9"
-                refY="5"
-                markerWidth="7"
-                markerHeight="7"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="rgba(160,160,180,0.7)" />
-              </marker>
-            </defs>
-            {edges.map((e) => (
-              <path
-                key={edgeKey(e)}
-                d={edgePath(e)}
-                fill="none"
-                stroke={edgeStroke(e)}
-                strokeWidth="1.5"
-                markerEnd="url(#dag-arrow)"
+            <DagEdges nodes={nodes} edges={edges} run={run} />
+            {nodes.map((n) => (
+              <DagNode
+                key={n.id}
+                node={n}
+                run={run}
+                outline={connectFrom === n.id ? '#a78bfa' : selected === n.id ? '#c4b5fd' : null}
+                onPointerDown={(e) => onNodePointerDown(e, n)}
+                className={running ? '' : 'cursor-grab'}
               />
             ))}
-            {nodes.map((n) => {
-              const st = STATUS_STYLE[statusOf(n.id)];
-              const isSelected = selected === n.id;
-              const isConnectSrc = connectFrom === n.id;
-              return (
-                <g
-                  key={n.id}
-                  transform={`translate(${n.x}, ${n.y})`}
-                  onPointerDown={(e) => onNodePointerDown(e, n)}
-                  className={running ? '' : 'cursor-grab'}
-                >
-                  <rect
-                    width={NODE_W}
-                    height={NODE_H}
-                    rx="10"
-                    fill={st.fill}
-                    stroke={isConnectSrc ? '#a78bfa' : isSelected ? '#c4b5fd' : st.stroke}
-                    strokeWidth={isSelected || isConnectSrc ? 2 : 1.2}
-                    strokeDasharray={statusOf(n.id) === STATUS.UPSTREAM_FAILED ? '4 3' : 'none'}
-                  />
-                  <circle cx="16" cy={NODE_H / 2} r="4" fill={st.dot}>
-                    {statusOf(n.id) === STATUS.RUNNING && (
-                      <animate
-                        attributeName="opacity"
-                        values="1;0.25;1"
-                        dur="0.9s"
-                        repeatCount="indefinite"
-                      />
-                    )}
-                  </circle>
-                  <text
-                    x="30"
-                    y={NODE_H / 2 - 3}
-                    fill="rgba(235,235,245,0.92)"
-                    fontSize="11.5"
-                    fontFamily="JetBrains Mono, monospace"
-                  >
-                    {n.label.length > 15 ? `${n.label.slice(0, 14)}…` : n.label}
-                  </text>
-                  <text
-                    x="30"
-                    y={NODE_H / 2 + 11}
-                    fill={st.dot}
-                    fontSize="8.5"
-                    fontFamily="JetBrains Mono, monospace"
-                    letterSpacing="0.08em"
-                  >
-                    {st.text}
-                    {run?.attempts[n.id] > 0 && statusOf(n.id) !== STATUS.SUCCESS
-                      ? ` ·${run.attempts[n.id]}`
-                      : ''}
-                  </text>
-                </g>
-              );
-            })}
           </svg>
         </div>
 
