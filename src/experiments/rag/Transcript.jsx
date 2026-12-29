@@ -1,5 +1,5 @@
 import AsciiLogo from './AsciiLogo';
-import { MODEL_ID, SCORE_THRESHOLD } from './pipeline';
+import { MEANING_ONLY_THRESHOLD, MODEL_ID, SCORE_THRESHOLD } from './pipeline';
 
 export const COMMANDS = [
   { name: '/help', text: 'List commands and keys' },
@@ -115,8 +115,8 @@ const How = () => (
       <p>
         Your question is embedded with the same model. Entries are scored on meaning (cosine
         similarity) plus exact terms like &quot;Kafka&quot;, weighted by how rare they are. Up to 3
-        results scoring at least {SCORE_THRESHOLD} come back. Below that, it says it found nothing
-        instead of guessing.
+        results scoring at least {SCORE_THRESHOLD} come back, or {MEANING_ONLY_THRESHOLD} when they
+        share no word with your question. Below that, it says it found nothing instead of guessing.
       </p>
       <p>
         Honest scope: this is retrieval only. No language model rewrites the answers, so what you

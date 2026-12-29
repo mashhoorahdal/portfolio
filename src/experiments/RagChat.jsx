@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   MODEL_ID,
-  SCORE_THRESHOLD,
+  isMatch,
   extractPdfLines,
   chunkLines,
   embeddableText,
@@ -80,9 +80,7 @@ const RagChat = () => {
       const { embedder, chunks, vectors } = indexRef.current;
       const start = performance.now();
       const queryVector = await embedQuery(embedder, question);
-      const results = search(question, queryVector, vectors, chunks).filter(
-        (r) => r.score >= SCORE_THRESHOLD
-      );
+      const results = search(question, queryVector, vectors, chunks).filter(isMatch);
       const ms = Math.round(performance.now() - start);
       add({ type: 'results', results, ms, total: chunks.length });
       pendingRef.current = null;

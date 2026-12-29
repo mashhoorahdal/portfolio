@@ -129,10 +129,18 @@ export function chunkLines(lines, now = new Date()) {
 
 // Résumés rarely contain the words people ask with ("study", "employer").
 const SECTION_HINTS = {
-  contact: 'contact details, email address, phone number, GitHub, LinkedIn',
+  contact: 'contact details, location, based in, email address, phone number, GitHub, LinkedIn',
   education: 'education, study, degree, college, university, graduated',
   skills: 'skills, tools and technologies',
   'open source': 'open source contributions',
+};
+
+// Skills rows are labelled in résumé terms; visitors ask in plainer ones.
+const ROW_HINTS = {
+  observability: 'monitoring, logging, error tracking',
+  'platform & infra': 'cloud services, DevOps, infrastructure',
+  'backend & data': 'databases, message queues, APIs',
+  frontend: 'user interface, mobile apps',
 };
 
 const CALCULATED = 'Calculated from the job dates in this résumé';
@@ -142,9 +150,10 @@ const describe = ({ section, context, text }) => {
     return 'total years of experience, how much experience, how long he has worked';
   }
   if (section === 'Experience' && !context) {
-    return /\bpresent\b/i.test(text) ? 'current job, employer, company' : 'previous job';
+    return /\bpresent\b/i.test(text) ? 'current job, working now, employer, company' : 'previous job';
   }
-  return [SECTION_HINTS[section.toLowerCase()] ?? section, context].filter(Boolean).join(': ');
+  const rowHint = ROW_HINTS[text.match(LABELLED_ROW)?.[0].slice(0, -2).toLowerCase()];
+  return [SECTION_HINTS[section.toLowerCase()] ?? section, rowHint, context].filter(Boolean).join(': ');
 };
 
 // Embed chunks with their section and entry as context.
@@ -193,7 +202,7 @@ const dot = (a, b) => {
 const STOPWORDS = new Set(
   `a an the is are was were be been he his him she her it its do does did done has have had can
    could what when where which who how why many much of in on at to for with and or any about tell
-   me you your i s know use used work worked built build experience`.split(/\s+/)
+   me you your i s know use used work worked built build experience write give show please`.split(/\s+/)
 );
 
 // Light stemming so "payments"/"payment" and "studied"/"study" meet.
@@ -203,7 +212,7 @@ const stem = (t) =>
 const tokens = (text) =>
   (text.toLowerCase().match(/[a-z0-9][a-z0-9+#]*/g) ?? [])
     .filter((t) => !STOPWORDS.has(t))
-    .map(stem);
+    .map((t) => (t === 'led' ? 'lead' : stem(t)));
 
 const KEYWORD_WEIGHT = 0.25;
 const MAX_DROP_FROM_BEST = 0.12;
@@ -237,5 +246,9 @@ export function search(query, queryVector, chunkVectors, chunks, topK = 3) {
 export const embedQuery = async (embedder, question) =>
   (await embed(embedder, [QUERY_PREFIX + question]))[0];
 
-// Unrelated questions score below this, so they get "no match", not a guess.
+// Unrelated questions fall below these, so they get "no match", not a guess.
+// With no word in common, only a strong match in meaning is trusted.
 export const SCORE_THRESHOLD = 0.52;
+export const MEANING_ONLY_THRESHOLD = 0.62;
+export const isMatch = ({ score, coverage }) =>
+  score >= (coverage > 0 ? SCORE_THRESHOLD : MEANING_ONLY_THRESHOLD);
