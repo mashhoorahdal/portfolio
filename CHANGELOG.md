@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.9.0](https://github.com/mashhoorahdal/portfolio/compare/portfolio-v1.8.0...portfolio-v1.9.0) (2026-12-29)
+
+
+### Features
+
+* add résumé RAG and viralScale projects, refresh AI Ops and sitemap ([2637516](https://github.com/mashhoorahdal/portfolio/commit/263751629e7f78d0e03548cf152cae2598824e10))
+* answer total experience in résumé search from job dates ([25bdd5b](https://github.com/mashhoorahdal/portfolio/commit/25bdd5be75c3394fc93c5940a9d3a05d7444e25f))
+* rebuild résumé RAG search and give it a terminal interface ([9b48e31](https://github.com/mashhoorahdal/portfolio/commit/9b48e31a29dd0dc7a27cac4299576ec35095efe9))
+* update résumé with AI agent, platform and project work ([d571235](https://github.com/mashhoorahdal/portfolio/commit/d571235ba11530a2f9177fd0ce8bcde45ea21a05))
+
+
+### Bug Fixes
+
+* make résumé chat, lab and home pages work well on phones ([9f5892f](https://github.com/mashhoorahdal/portfolio/commit/9f5892f8fba196431dc29893360035ed01dac466))
+* remove availability badge and tighten hero on phones ([a72dff9](https://github.com/mashhoorahdal/portfolio/commit/a72dff93690a7d35e9ca14aa824348c0a4f0b0b3))
+* sharpen résumé search matching and widen its test set ([9cdd809](https://github.com/mashhoorahdal/portfolio/commit/9cdd80900ae9bc683047ba0088a5c2bb08ae2c04))
+* use the browser's normal cursor instead of a custom one ([cef1c16](https://github.com/mashhoorahdal/portfolio/commit/cef1c16d4d97bf567546468ad845f542e47f80cb))
+
 ## [1.8.0](https://github.com/mashhoorahdal/portfolio/compare/portfolio-v1.7.3...portfolio-v1.8.0) (2026-11-07)
 
 
