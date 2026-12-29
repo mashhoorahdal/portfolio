@@ -48,6 +48,16 @@
     --grid-line: 110 90 180;
   }
 
+  /* Space the phone tab bar takes up: 0 where it is hidden. */
+  :root {
+    --tab-bar: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+  }
+  @screen md {
+    :root {
+      --tab-bar: 0px;
+    }
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -108,11 +118,50 @@
 
 @layer components {
   .container-x {
-    @apply max-w-6xl mx-auto px-6 md:px-10;
+    --gutter: 1.5rem;
+    @apply max-w-6xl mx-auto;
+    padding-left: max(var(--gutter), env(safe-area-inset-left));
+    padding-right: max(var(--gutter), env(safe-area-inset-right));
+  }
+  @screen md {
+    .container-x {
+      --gutter: 2.5rem;
+    }
   }
 
   .section {
-    @apply py-14 md:py-32 relative;
+    @apply py-14 md:py-32 relative scroll-mt-6 md:scroll-mt-0;
+  }
+
+  /* Phone tab bar. It leaves while someone types, so the keyboard doesn't
+     squeeze the page, and waits before returning: moving the page the moment
+     a field loses focus would make a tap on Send miss. */
+  .tab-bar {
+    padding-bottom: env(safe-area-inset-bottom);
+    transition: transform 150ms ease-out 250ms;
+  }
+  .above-tab-bar {
+    bottom: var(--tab-bar);
+    transition: bottom 150ms ease-out 250ms;
+  }
+  :root:has(input:not([type='range']):focus, textarea:focus) .tab-bar {
+    transform: translateY(100%);
+    transition-delay: 0ms;
+  }
+  :root:has(input:not([type='range']):focus, textarea:focus) .above-tab-bar {
+    bottom: 0;
+    transition-delay: 0ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tab-bar,
+    .above-tab-bar {
+      transition-duration: 0ms;
+    }
+  }
+  @screen sm {
+    .above-tab-bar {
+      bottom: 0;
+    }
   }
 
   .section-title {

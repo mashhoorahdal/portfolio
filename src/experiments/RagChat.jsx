@@ -190,7 +190,7 @@ const RagChat = () => {
         )}
       </div>
 
-      <div className="sticky bottom-0 sm:relative rounded-b-xl bg-bg p-3 sm:px-5 sm:pb-4">
+      <div className="above-tab-bar sticky sm:relative rounded-b-xl bg-bg p-3 sm:px-5 sm:pb-4">
         {matchingCommands.length > 0 && (
           <ul className="absolute bottom-full inset-x-3 sm:inset-x-5 rounded-lg border border-border-strong bg-bg-alt px-3 py-2 text-fg-muted">
             {matchingCommands.map(({ name, text }) => (
