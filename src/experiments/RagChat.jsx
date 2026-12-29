@@ -1,332 +1,241 @@
 import { useEffect, useRef, useState } from 'react';
-import { Send, FileText, Cpu, Layers, AlertTriangle, ChevronDown } from 'lucide-react';
 import {
   MODEL_ID,
   SCORE_THRESHOLD,
-  extractPdfText,
+  extractPdfLines,
   chunkLines,
   embeddableText,
   loadEmbedder,
   embed,
+  embedQuery,
   search,
 } from './rag/pipeline';
+import { COMMANDS, Entry, Failure, Loading, Welcome } from './rag/Transcript';
 
 const SUGGESTIONS = [
   'What has he done with Kafka?',
   'Tell me about his billing work',
-  'What AI experience does he have?',
+  'Has he built LLM agents?',
   'Open source contributions?',
 ];
 
-const STAGES = [
-  { key: 'pdf', label: 'Fetch + parse résumé PDF', icon: FileText },
-  { key: 'model', label: `Download ${MODEL_ID}`, icon: Cpu },
-  { key: 'index', label: 'Embed chunks (384-dim vectors)', icon: Layers },
-];
-
 const RagChat = () => {
-  const [messages, setMessages] = useState([]);
+  const [entries, setEntries] = useState([]);
   const [input, setInput] = useState('');
-  const [phase, setPhase] = useState('idle'); // idle | loading | ready | error
-  const [stage, setStage] = useState(null);
+  const [phase, setPhase] = useState('idle'); // idle | loading | searching | ready | error
+  const [stage, setStage] = useState('pdf');
   const [progress, setProgress] = useState(0);
-  const [error, setError] = useState(null);
-  const [showHow, setShowHow] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   const indexRef = useRef(null); // { embedder, chunks, vectors }
-  const threadRef = useRef(null);
-  const pendingRef = useRef(null);
+  const pendingRef = useRef(null); // question being answered, or the one that failed
+  const workingRef = useRef(false); // state updates too late to stop a double Enter
+  const nextIdRef = useRef(0);
+  const historyRef = useRef({ items: [], at: 0, draft: '' });
+  const transcriptRef = useRef(null);
+  const inputRef = useRef(null);
 
+  // Bring the latest question to the top of the transcript. Scrolls that box
+  // only: scrollIntoView would drag the whole page along.
   useEffect(() => {
-    threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight, behavior: 'smooth' });
-  }, [messages, phase, busy]);
+    const box = transcriptRef.current;
+    const questions = box?.querySelectorAll('[data-entry="user"]');
+    if (!questions?.length) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.scrollTo({
+      top: questions[questions.length - 1].offsetTop - 16,
+      behavior: calm ? 'auto' : 'smooth',
+    });
+  }, [entries, phase]);
+
+  const add = (...items) =>
+    setEntries((list) => [...list, ...items.map((item) => ({ ...item, id: nextIdRef.current++ }))]);
 
   const buildIndex = async () => {
     setPhase('loading');
-    setError(null);
-    try {
-      setStage('pdf');
-      setProgress(0);
-      const lines = await extractPdfText();
-      const chunks = chunkLines(lines);
+    setStage('pdf');
+    setProgress(0);
+    const chunks = chunkLines(await extractPdfLines());
 
-      setStage('model');
-      const embedder = await loadEmbedder((frac) => setProgress(frac));
+    setStage('model');
+    // Small config files report progress too; only the weights are worth showing.
+    const embedder = await loadEmbedder((fraction, file) => {
+      if (file?.endsWith('.onnx')) setProgress(fraction);
+    });
 
-      setStage('index');
-      setProgress(1);
-      const vectors = await embed(embedder, chunks.map(embeddableText));
-
-      indexRef.current = { embedder, chunks, vectors };
-      setPhase('ready');
-      return true;
-    } catch (err) {
-      setError(err?.message ?? 'Failed to build the index.');
-      setPhase('error');
-      return false;
-    }
+    setStage('index');
+    const vectors = await embed(embedder, chunks.map(embeddableText));
+    indexRef.current = { embedder, chunks, vectors };
+    add({ type: 'indexed', total: chunks.length });
   };
 
   const answer = async (question) => {
-    setBusy(true);
+    if (workingRef.current) return;
+    workingRef.current = true;
+    pendingRef.current = question;
+    setError('');
     try {
+      if (!indexRef.current) await buildIndex();
+      setPhase('searching');
       const { embedder, chunks, vectors } = indexRef.current;
-      const t0 = performance.now();
-      const [queryVector] = await embed(embedder, [question]);
+      const start = performance.now();
+      const queryVector = await embedQuery(embedder, question);
       const results = search(question, queryVector, vectors, chunks).filter(
         (r) => r.score >= SCORE_THRESHOLD
       );
-      const ms = Math.round(performance.now() - t0);
-      setMessages((m) => [...m, { role: 'assistant', results, ms }]);
+      const ms = Math.round(performance.now() - start);
+      add({ type: 'results', results, ms, total: chunks.length });
+      pendingRef.current = null;
+      setPhase('ready');
+    } catch (err) {
+      setError(err?.message || 'The search index could not be built.');
+      setPhase('error');
     } finally {
-      setBusy(false);
+      workingRef.current = false;
     }
   };
 
-  const ask = async (question) => {
-    const q = question.trim();
-    if (!q || busy || phase === 'loading') return;
+  const clear = () => {
+    if (!workingRef.current) {
+      pendingRef.current = null;
+      setPhase(indexRef.current ? 'ready' : 'idle');
+    }
+    // Keep a question that is still being answered, or its answer lands alone.
+    const pending = pendingRef.current;
+    setEntries((list) => {
+      const last = list.findLast((e) => e.type === 'user' && e.text === pending);
+      return pending && last ? [last] : [];
+    });
+  };
+
+  const submit = (raw) => {
+    const text = raw.trim();
+    if (!text) return;
+    const isCommand = text.startsWith('/');
+    if (!isCommand && workingRef.current) return;
+
+    const history = historyRef.current;
+    if (history.items.at(-1) !== text) history.items.push(text);
+    history.at = history.items.length;
+    history.draft = '';
     setInput('');
-    setMessages((m) => [...m, { role: 'user', text: q }]);
-    if (phase !== 'ready') {
-      pendingRef.current = q;
-      const ok = await buildIndex();
-      if (!ok) return;
-      const pending = pendingRef.current;
-      pendingRef.current = null;
-      await answer(pending);
-    } else {
-      await answer(q);
+    inputRef.current?.focus({ preventScroll: true });
+
+    if (!isCommand) {
+      add({ type: 'user', text });
+      answer(text);
+      return;
     }
+    const command = text.toLowerCase();
+    if (command === '/clear') {
+      clear();
+      return;
+    }
+    const known = COMMANDS.some((c) => c.name === command);
+    add({ type: 'user', text }, known ? { type: command.slice(1) } : { type: 'unknown', text });
   };
 
-  const retry = async () => {
-    const ok = await buildIndex();
-    if (ok && pendingRef.current) {
-      const pending = pendingRef.current;
-      pendingRef.current = null;
-      await answer(pending);
-    }
+  const onKeyDown = (e) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    const history = historyRef.current;
+    const at = history.at + (e.key === 'ArrowUp' ? -1 : 1);
+    if (at < 0 || at > history.items.length) return;
+    e.preventDefault();
+    if (history.at === history.items.length) history.draft = input;
+    history.at = at;
+    setInput(history.items[at] ?? history.draft);
   };
 
-  const chunkCount = indexRef.current?.chunks.length;
+  // Clicking anywhere in a terminal means "type here". Skipped on touch, where
+  // it would pop up the keyboard, and while selecting text.
+  const focusPrompt = () => {
+    if (!window.matchMedia('(pointer: fine)').matches || window.getSelection()?.toString()) return;
+    inputRef.current?.focus({ preventScroll: true });
+  };
+
+  const working = phase === 'loading' || phase === 'searching';
+  const matchingCommands = input.startsWith('/')
+    ? COMMANDS.filter((c) => c.name.startsWith(input.trim().toLowerCase()))
+    : [];
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl border border-border bg-bg-card overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
-          <span className="text-xs font-mono uppercase tracking-wider text-fg-muted">
-            Semantic search over my résumé — runs entirely in your browser
-          </span>
-          {phase === 'ready' && (
-            <span className="text-[11px] font-mono text-fg-subtle">
-              {chunkCount} chunks · 384d · {MODEL_ID.split('/')[1]}
-            </span>
-          )}
-        </div>
-
-        <div ref={threadRef} data-lenis-prevent className="h-[380px] overflow-y-auto p-4 space-y-4">
-          {messages.length === 0 && (
-            <div className="h-full flex flex-col items-center justify-center text-center gap-3">
-              <p className="text-fg-muted text-sm max-w-sm">
-                Ask anything about my experience. First question downloads a ~25MB
-                embedding model (cached after) and indexes my actual résumé PDF —
-                live, client-side.
-              </p>
-            </div>
-          )}
-
-          {messages.map((msg, i) =>
-            msg.role === 'user' ? (
-              <div key={i} className="flex justify-end">
-                <div className="max-w-[80%] rounded-2xl rounded-br-md bg-accent/15 border border-accent/30 px-4 py-2.5 text-sm">
-                  {msg.text}
-                </div>
-              </div>
-            ) : (
-              <div key={i} className="flex justify-start">
-                <div className="max-w-[92%] space-y-2">
-                  {msg.results.length === 0 ? (
-                    <div className="rounded-2xl rounded-bl-md border border-border bg-bg px-4 py-2.5 text-sm text-fg-muted">
-                      Nothing in the résumé matched that closely. Try asking about
-                      backend work, Kafka, billing, AI features, or open source.
-                    </div>
-                  ) : (
-                    msg.results.map((r, j) => (
-                      <div
-                        key={j}
-                        className="rounded-xl border border-border bg-bg px-4 py-3"
-                      >
-                        <div className="flex items-center justify-between gap-3 mb-1.5">
-                          <span className="text-[10px] font-mono uppercase tracking-wider text-accent">
-                            {r.chunk.section}
-                          </span>
-                          <span className="flex items-center gap-1.5 text-[10px] font-mono text-fg-subtle">
-                            <span className="inline-block h-1 w-14 rounded bg-border overflow-hidden">
-                              <span
-                                className="block h-full bg-accent"
-                                style={{ width: `${Math.min(r.score, 1) * 100}%` }}
-                              />
-                            </span>
-                            {r.score.toFixed(3)}
-                          </span>
-                        </div>
-                        <p className="text-sm text-fg-muted leading-relaxed">{r.chunk.text}</p>
-                      </div>
-                    ))
-                  )}
-                  <p className="text-[10px] font-mono text-fg-subtle pl-1">
-                    retrieved in {msg.ms}ms · hybrid cosine + keyword score, top-3 ≥ {SCORE_THRESHOLD}
-                  </p>
-                </div>
-              </div>
-            )
-          )}
-
-          {phase === 'loading' && (
-            <div className="rounded-xl border border-border bg-bg p-4 space-y-2.5">
-              {STAGES.map((s) => {
-                const Icon = s.icon;
-                const stageIdx = STAGES.findIndex((x) => x.key === stage);
-                const idx = STAGES.findIndex((x) => x.key === s.key);
-                const state = idx < stageIdx ? 'done' : idx === stageIdx ? 'active' : 'todo';
-                return (
-                  <div key={s.key} className="flex items-center gap-2.5 text-xs">
-                    <Icon
-                      className={`h-3.5 w-3.5 ${
-                        state === 'done'
-                          ? 'text-emerald-400'
-                          : state === 'active'
-                            ? 'text-accent animate-pulse'
-                            : 'text-fg-subtle'
-                      }`}
-                    />
-                    <span className={state === 'todo' ? 'text-fg-subtle' : 'text-fg-muted'}>
-                      {s.label}
-                    </span>
-                    {s.key === 'model' && state === 'active' && (
-                      <span className="ml-auto flex items-center gap-2">
-                        <span className="inline-block h-1 w-24 rounded bg-border overflow-hidden">
-                          <span
-                            className="block h-full bg-accent transition-all"
-                            style={{ width: `${Math.round(progress * 100)}%` }}
-                          />
-                        </span>
-                        <span className="font-mono text-fg-subtle">
-                          {Math.round(progress * 100)}%
-                        </span>
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {phase === 'error' && (
-            <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm">
-              <div className="flex items-center gap-2 text-rose-400 font-medium mb-1">
-                <AlertTriangle className="h-4 w-4" /> Pipeline failed
-              </div>
-              <p className="text-fg-muted text-xs mb-3">{error}</p>
-              <button
-                type="button"
-                onClick={retry}
-                className="px-3 py-1.5 rounded-full border border-border text-xs hover:bg-bg-card transition"
-              >
-                Retry
-              </button>
-            </div>
-          )}
-
-          {busy && (
-            <div className="flex gap-1.5 pl-1">
-              {[0, 1, 2].map((d) => (
-                <span
-                  key={d}
-                  className="h-1.5 w-1.5 rounded-full bg-fg-subtle animate-pulse"
-                  style={{ animationDelay: `${d * 0.18}s` }}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="border-t border-border p-3 space-y-2.5">
-          {messages.length === 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {SUGGESTIONS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => ask(s)}
-                  className="px-2.5 py-1 rounded-full border border-border text-xs text-fg-muted hover:text-fg hover:border-border-strong transition"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          )}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              ask(input);
-            }}
-            className="flex items-center gap-2"
-          >
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about my experience…"
-              disabled={phase === 'loading' || busy}
-              className="flex-1 rounded-full bg-bg border border-border px-4 py-2 text-sm outline-none focus:border-accent transition disabled:opacity-50"
-            />
-            <button
-              type="submit"
-              disabled={!input.trim() || phase === 'loading' || busy}
-              className="inline-flex items-center justify-center h-9 w-9 rounded-full bg-accent text-white hover:bg-accent-hover transition disabled:opacity-40"
-              aria-label="Send"
-            >
-              <Send className="h-4 w-4" />
-            </button>
-          </form>
-        </div>
+    <div className="rounded-xl border border-border-strong bg-bg font-mono text-[13px] leading-relaxed shadow-glow">
+      <div
+        ref={transcriptRef}
+        data-lenis-prevent
+        role="log"
+        aria-live="polite"
+        aria-label="Résumé search transcript"
+        tabIndex={0}
+        onClick={focusPrompt}
+        className="relative h-[min(34rem,70vh)] overflow-y-auto rounded-t-xl p-3 sm:p-5 space-y-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+      >
+        <Welcome suggestions={SUGGESTIONS} onAsk={submit} />
+        {entries.map((entry) => (
+          <div key={entry.id} data-entry={entry.type}>
+            <Entry entry={entry} />
+          </div>
+        ))}
+        {phase === 'loading' && <Loading stage={stage} progress={progress} />}
+        {phase === 'error' && (
+          <Failure message={error} onRetry={() => answer(pendingRef.current)} />
+        )}
       </div>
 
-      <div className="rounded-2xl border border-border bg-bg-card">
-        <button
-          type="button"
-          onClick={() => setShowHow((v) => !v)}
-          className="w-full flex items-center justify-between px-4 py-3 text-sm text-fg-muted hover:text-fg transition"
-        >
-          How this works
-          <ChevronDown className={`h-4 w-4 transition-transform ${showHow ? 'rotate-180' : ''}`} />
-        </button>
-        {showHow && (
-          <div className="px-4 pb-4 text-sm text-fg-muted space-y-2 leading-relaxed">
-            <p>
-              This is the retrieval half of RAG, with zero servers. On your first
-              question the page fetches my résumé PDF, extracts the text with pdf.js,
-              splits it into section-aware chunks, and embeds every chunk into a
-              384-dimensional vector with{' '}
-              <span className="font-mono text-xs">{MODEL_ID}</span> running locally
-              via transformers.js (WASM/WebGPU).
-            </p>
-            <p>
-              Each question is embedded with the same model and scored against the
-              chunks with a hybrid of cosine similarity (meaning) and keyword
-              coverage (exact terms like "Kafka" that pooled vectors dilute) — the
-              top 3 above {SCORE_THRESHOLD} come back as the answer, scores
-              included. No question leaves your browser.
-            </p>
-            <p className="text-xs text-fg-subtle">
-              Honest scope: retrieval only — there's no generative model rewriting
-              the answers. What you see is exactly what semantic search found in the
-              PDF. Updating the knowledge base = replacing one file.
-            </p>
-          </div>
+      <div className="relative p-3 sm:px-5 sm:pb-4">
+        {matchingCommands.length > 0 && (
+          <ul className="absolute bottom-full inset-x-3 sm:inset-x-5 rounded-lg border border-border-strong bg-bg-alt px-3 py-2 text-fg-muted">
+            {matchingCommands.map(({ name, text }) => (
+              <li key={name}>
+                <button
+                  type="button"
+                  onClick={() => submit(name)}
+                  className="grid w-full grid-cols-[5rem_minmax(0,1fr)] text-left hover:text-fg rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <span className="text-accent">{name}</span>
+                  <span>{text}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
+        <form
+          onClick={() => inputRef.current?.focus({ preventScroll: true })}
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit(input);
+          }}
+          className="flex items-center gap-2 rounded-lg border border-border-strong px-3 transition-colors focus-within:border-accent focus-within:ring-1 focus-within:ring-accent"
+        >
+          <span aria-hidden="true" className="text-accent">
+            &gt;
+          </span>
+          <label htmlFor="resume-question" className="sr-only">
+            Ask about my experience, or type a slash command
+          </label>
+          <input
+            id="resume-question"
+            ref={inputRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder="Ask about my experience"
+            autoComplete="off"
+            spellCheck={false}
+            enterKeyHint="send"
+            className="min-w-0 flex-1 bg-transparent py-2.5 text-base sm:text-[13px] text-fg caret-accent placeholder:text-fg-muted outline-none"
+          />
+        </form>
+        <p className="mt-2 flex flex-wrap justify-between gap-x-4 px-3 text-xs text-fg-muted">
+          <span>/help for commands</span>
+          <span>
+            {working
+              ? 'Working on your question'
+              : indexRef.current
+                ? `${MODEL_ID.split('/')[1]}, ${indexRef.current.chunks.length} entries`
+                : 'Runs in your browser'}
+          </span>
+        </p>
       </div>
     </div>
   );

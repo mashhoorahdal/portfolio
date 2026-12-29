@@ -6,7 +6,7 @@ export const experiments = [
     slug: 'rag-chat',
     title: 'Résumé RAG',
     blurb:
-      'Real RAG retrieval, zero servers: pdf.js parses my résumé, MiniLM embeds it in your browser, cosine search answers your questions.',
+      'Real RAG retrieval, zero servers: pdf.js parses my résumé, a small BGE model embeds it in your browser, hybrid search answers your questions.',
     tags: ['transformers.js', 'embeddings', 'pdf.js', 'semantic-search'],
     accent: 'from-violet-500/30 via-fuchsia-500/20 to-transparent',
     Component: RagChat,

@@ -2,84 +2,123 @@
 // Heavy deps (pdfjs-dist, transformers.js) are dynamically imported so they
 // never touch the main bundle — they load on the visitor's first question.
 
-const RESUME_URL = `${import.meta.env.BASE_URL}resume.pdf`;
-export const MODEL_ID = 'Xenova/all-MiniLM-L6-v2';
+// Trained for question → passage search; plain sentence-similarity models
+// (MiniLM) score "Where did he study?" closer to random bullets.
+export const MODEL_ID = 'Xenova/bge-small-en-v1.5';
+const QUERY_PREFIX = 'Represent this sentence for searching relevant passages: ';
 
-// Résumé section headers — short all-caps lines start a new section.
-const isSectionHeader = (line) =>
-  /^[A-Z][A-Z &/]{2,40}$/.test(line.trim()) && line.trim().split(' ').length <= 4;
+const SECTION_NAMES =
+  /^(summary|profile|about|(work |professional )?experience|employment|projects|open source|education|(technical )?skills|certifications|awards|publications|languages)$/i;
+const ALL_CAPS_HEADER = /^[A-Z][A-Z &/]{2,40}$/;
+const BULLET = /^[•▪‣◦]\s*/;
+const LABELLED_ROW = /^[A-Z][\w &/-]{1,30}: /; // "Frontend: React, …"
+const YEAR = /\b(19|20)\d{2}\b/;
 
-export async function extractPdfText() {
+const isSectionHeader = (text) => SECTION_NAMES.test(text) || ALL_CAPS_HEADER.test(text);
+
+// pdf.js text items → visual lines. Keeps each line's x position, because
+// indentation is what tells a wrapped bullet apart from a new entry.
+export function itemsToLines(items) {
+  const lines = [];
+  let line = null;
+  for (const item of items) {
+    if (!item.str) continue;
+    const [x, y] = [item.transform[4], item.transform[5]];
+    if (!line || Math.abs(y - line.y) > 2) {
+      line = { text: '', x, y, end: x };
+      lines.push(line);
+    }
+    const gap = x - line.end > 1 && !line.text.endsWith(' ') && !item.str.startsWith(' ');
+    line.text += (gap ? ' ' : '') + item.str;
+    line.end = x + item.width;
+  }
+  return lines
+    .map(({ text, x }) => ({ text: text.replace(/\s+/g, ' ').trim(), x }))
+    .filter((l) => l.text);
+}
+
+export async function extractPdfLines() {
   const pdfjs = await import('pdfjs-dist');
   const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-  const doc = await pdfjs.getDocument({
-    url: new URL(RESUME_URL, window.location.origin).href,
-  }).promise;
+  const url = new URL(`${import.meta.env.BASE_URL}resume.pdf`, window.location.origin).href;
+  const doc = await pdfjs.getDocument({ url }).promise;
   const lines = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p);
-    const content = await page.getTextContent();
-    // Group text items into lines by their y position.
-    let lastY = null;
-    let line = '';
-    for (const item of content.items) {
-      const y = Math.round(item.transform[5]);
-      if (lastY !== null && Math.abs(y - lastY) > 2) {
-        if (line.trim()) lines.push(line.trim());
-        line = '';
-      }
-      line += (line && !line.endsWith(' ') && !item.str.startsWith(' ') ? ' ' : '') + item.str;
-      lastY = y;
-    }
-    if (line.trim()) lines.push(line.trim());
+    lines.push(...itemsToLines((await page.getTextContent()).items));
   }
   return lines;
 }
 
-// Fine-grained chunking: lines accumulate only until a sentence boundary
-// past MIN_CHARS, so each chunk stays close to a single bullet/topic.
-// Mixed-topic chunks average their embeddings into mush — keep them small.
-const MIN_CHARS = 100;
-const MAX_CHARS = 320;
+// Rejoin a wrapped line, undoing LaTeX hyphenation ("deter-" + "ministic").
+const joinWrapped = (text, next) =>
+  /[a-z]-$/.test(text) && /^[a-z]/.test(next) ? text.slice(0, -1) + next : `${text} ${next}`;
 
+// One chunk per fact: a bullet, a skills row, or an entry heading (role,
+// project, degree). Bullets remember the entry they sit under, so "Built
+// Stripe billing" still knows which job it belongs to.
 export function chunkLines(lines) {
-  const sections = [];
-  let current = { section: 'HEADER', lines: [] };
-  for (const line of lines) {
-    if (isSectionHeader(line)) {
-      if (current.lines.length) sections.push(current);
-      current = { section: line.trim(), lines: [] };
-    } else {
-      current.lines.push(line);
-    }
-  }
-  if (current.lines.length) sections.push(current);
-
   const chunks = [];
-  for (const { section, lines: sectionLines } of sections) {
-    let buf = '';
-    const push = () => {
-      if (buf.trim().length > 30) {
-        chunks.push({ id: chunks.length, section, text: buf.trim() });
-      }
-      buf = '';
-    };
-    for (const line of sectionLines) {
-      if (buf && (buf.length + line.length > MAX_CHARS || (buf.length >= MIN_CHARS && /[.!?]$/.test(buf)))) {
-        push();
-      }
-      buf += (buf ? ' ' : '') + line;
+  let section = 'Contact';
+  let entry = '';
+  let heading = [];
+  let bullet = null; // { text, x } while a bullet may still wrap
+
+  const push = (text, context = '') =>
+    chunks.push({ id: chunks.length, section, context, text });
+  const flushBullet = () => {
+    if (bullet) push(bullet.text, entry);
+    bullet = null;
+  };
+  const flushHeading = () => {
+    if (!heading.length) return;
+    entry = heading.findLast((l) => YEAR.test(l)) ?? heading[0];
+    push(heading.join(' '));
+    heading = [];
+  };
+
+  for (const { text, x } of lines) {
+    if (isSectionHeader(text)) {
+      flushBullet();
+      flushHeading();
+      section = text;
+      entry = '';
+    } else if (BULLET.test(text)) {
+      flushBullet();
+      flushHeading();
+      bullet = { text: text.replace(BULLET, ''), x };
+    } else if (bullet && x > bullet.x + 2) {
+      bullet.text = joinWrapped(bullet.text, text);
+    } else {
+      flushBullet();
+      if (LABELLED_ROW.test(text)) flushHeading();
+      heading.push(text);
     }
-    push();
   }
+  flushBullet();
+  flushHeading();
   return chunks;
 }
 
-// Embed chunks with their section as context — "EXPERIENCE: Built Stripe
-// billing…" retrieves better than the bare bullet.
-export const embeddableText = (chunk) => `${chunk.section}: ${chunk.text}`;
+// Résumés rarely contain the words people ask with ("study", "employer").
+const SECTION_HINTS = {
+  contact: 'contact details, email address, phone number, GitHub, LinkedIn',
+  education: 'education, study, degree, college, university, graduated',
+  skills: 'skills, tools and technologies',
+  'open source': 'open source contributions',
+};
+
+const describe = ({ section, context, text }) => {
+  if (section === 'Experience' && !context) {
+    return /\bpresent\b/i.test(text) ? 'current job, employer, company' : 'previous job';
+  }
+  return [SECTION_HINTS[section.toLowerCase()] ?? section, context].filter(Boolean).join(': ');
+};
+
+// Embed chunks with their section and entry as context.
+export const embeddableText = (chunk) => `${describe(chunk)}: ${chunk.text}`;
 
 let embedderPromise = null;
 
@@ -105,7 +144,7 @@ export function loadEmbedder(onProgress) {
 }
 
 export async function embed(embedder, texts) {
-  const output = await embedder(texts, { pooling: 'mean', normalize: true });
+  const output = await embedder(texts, { pooling: 'cls', normalize: true });
   const [n, dim] = [texts.length, output.dims.at(-1)];
   const vectors = [];
   for (let i = 0; i < n; i++) {
@@ -121,34 +160,52 @@ const dot = (a, b) => {
   return s;
 };
 
-const STOPWORDS = new Set([
-  'a', 'an', 'the', 'is', 'are', 'was', 'were', 'be', 'been', 'he', 'his',
-  'she', 'her', 'it', 'its', 'do', 'does', 'did', 'done', 'has', 'have',
-  'had', 'what', 'when', 'where', 'which', 'who', 'how', 'why', 'many',
-  'much', 'of', 'in', 'on', 'at', 'to', 'for', 'with', 'and', 'or', 'any',
-  'about', 'tell', 'me', 'you', 'your', 'i', 's',
-]);
+const STOPWORDS = new Set(
+  `a an the is are was were be been he his him she her it its do does did done has have had can
+   could what when where which who how why many much of in on at to for with and or any about tell
+   me you your i s know use used work worked built build experience`.split(/\s+/)
+);
 
-const contentTokens = (text) =>
-  (text.toLowerCase().match(/[a-z0-9+#./-]+/g) ?? []).filter((t) => !STOPWORDS.has(t));
+// Light stemming so "payments"/"payment" and "studied"/"study" meet.
+const stem = (t) =>
+  t.length < 4 ? t : t.replace(/(ied|ies|y)$/, 'i').replace(/(ing|ed|es|s|e)$/, '');
 
-// Hybrid score: cosine carries meaning, keyword coverage rescues exact
-// terms ("Kafka", "2 years") that mean-pooled vectors dilute.
+const tokens = (text) =>
+  (text.toLowerCase().match(/[a-z0-9][a-z0-9+#]*/g) ?? [])
+    .filter((t) => !STOPWORDS.has(t))
+    .map(stem);
+
+const KEYWORD_WEIGHT = 0.25;
+const MAX_DROP_FROM_BEST = 0.12;
+
+// Cosine carries meaning; keyword coverage rescues exact terms ("Kafka").
+// Rare words count for more, so "Kafka" outweighs "tools".
 export function search(query, queryVector, chunkVectors, chunks, topK = 3) {
-  const queryTokens = [...new Set(contentTokens(query))];
-  return chunkVectors
+  const chunkTokens = chunks.map((c) => new Set(tokens(embeddableText(c))));
+  const weights = new Map(
+    tokens(query).map((t) => {
+      const seenIn = chunkTokens.filter((set) => set.has(t)).length;
+      return [t, Math.log(1 + chunks.length / (1 + seenIn))];
+    })
+  );
+  const total = [...weights.values()].reduce((sum, w) => sum + w, 0);
+
+  const ranked = chunkVectors
     .map((v, i) => {
       const cosine = dot(queryVector, v);
-      const chunkTokens = new Set(contentTokens(embeddableText(chunks[i])));
-      const hits = queryTokens.filter((t) =>
-        chunkTokens.has(t) || [...chunkTokens].some((c) => c.startsWith(t) && t.length >= 4)
-      ).length;
-      const coverage = queryTokens.length ? hits / queryTokens.length : 0;
-      const score = 0.75 * cosine + 0.25 * coverage;
-      return { chunk: chunks[i], score, cosine, coverage };
+      let hits = 0;
+      for (const [t, w] of weights) if (chunkTokens[i].has(t)) hits += w;
+      const coverage = total ? hits / total : 0;
+      return { chunk: chunks[i], score: cosine + KEYWORD_WEIGHT * coverage, cosine, coverage };
     })
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => b.score - a.score);
+  return ranked
+    .filter((r) => r.score >= ranked[0].score - MAX_DROP_FROM_BEST)
     .slice(0, topK);
 }
 
-export const SCORE_THRESHOLD = 0.18;
+export const embedQuery = async (embedder, question) =>
+  (await embed(embedder, [QUERY_PREFIX + question]))[0];
+
+// Unrelated questions score below this, so they get "no match", not a guess.
+export const SCORE_THRESHOLD = 0.52;
