@@ -6,9 +6,9 @@ const NotFound = () => (
     <div className="container-x text-center">
       <p className="font-mono text-xs text-fg-subtle tracking-widest uppercase">404</p>
       <h1 className="mt-3 font-display font-extrabold tracking-tight text-5xl sm:text-6xl">
-        lost in the <span className="text-accent">void</span>
+        Page not found
       </h1>
-      <p className="mt-4 text-fg-muted">This page never compiled. Try one of these:</p>
+      <p className="mt-4 text-fg-muted">Try one of these instead:</p>
       <div className="mt-6 flex items-center justify-center gap-3">
         <Link
           to="/"

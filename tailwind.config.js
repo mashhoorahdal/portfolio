@@ -40,8 +40,6 @@ export default {
       animation: {
         'gradient-shift': 'gradient-shift 8s ease infinite',
         'fade-in': 'fade-in 0.6s ease-out',
-        marquee: 'marquee 30s linear infinite',
-        'marquee-reverse': 'marquee 30s linear infinite reverse',
         'glow-pulse': 'glow-pulse 4s ease-in-out infinite',
         blob: 'blob 12s ease-in-out infinite',
       },
@@ -53,10 +51,6 @@ export default {
         'fade-in': {
           from: { opacity: '0', transform: 'translateY(10px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
-        },
-        marquee: {
-          from: { transform: 'translateX(0)' },
-          to: { transform: 'translateX(-50%)' },
         },
         'glow-pulse': {
           '0%,100%': { opacity: '0.35' },

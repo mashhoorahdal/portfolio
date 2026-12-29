@@ -114,7 +114,6 @@ const Timeline = () => {
           transition={{ duration: 0.6 }}
           className="mb-12"
         >
-          <span className="section-eyebrow">Journey</span>
           <h2 className="section-title">Experience & Education</h2>
         </motion.div>
 

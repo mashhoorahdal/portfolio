@@ -1,13 +1,12 @@
 import { motion } from 'framer-motion';
 import {
   Code2,
-  Database,
   Brain,
   Server,
   Terminal,
   Layers,
 } from 'lucide-react';
-import { skills, skillCategories } from '../../portfolio';
+import { skillCategories } from '../../portfolio';
 import { revealWhen } from '../../utils/reveal';
 
 const ICONS = {
@@ -19,9 +18,7 @@ const ICONS = {
 };
 
 const Skills = () => {
-  if (!skills?.length) return null;
-
-  const marqueeItems = [...skills, ...skills];
+  if (!skillCategories?.length) return null;
 
   return (
     <section id="skills" className="section">
@@ -33,15 +30,10 @@ const Skills = () => {
           transition={{ duration: 0.6 }}
           className="mb-12"
         >
-          <span className="section-eyebrow">Toolbox</span>
           <h2 className="section-title">Skills & Stack</h2>
-          <p className="text-fg-muted max-w-xl">
-            Day-to-day weapons. Comfortable across the stack — from event pipelines
-            to LLM-powered features.
-          </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
           {skillCategories.map((cat, i) => {
             const Icon = ICONS[cat.name] || ICONS.Default;
             return (
@@ -71,19 +63,6 @@ const Skills = () => {
           })}
         </div>
 
-        <div className="relative mask-fade-x overflow-hidden py-4">
-          <div className="flex w-max gap-3 animate-marquee">
-            {marqueeItems.map((s, i) => (
-              <span
-                key={`${s}-${i}`}
-                className="chip border-border/60 text-fg-muted bg-bg-card/50 px-4 py-2 text-sm whitespace-nowrap"
-              >
-                <Database className="h-3 w-3 mr-2 inline text-accent" />
-                {s}
-              </span>
-            ))}
-          </div>
-        </div>
       </div>
     </section>
   );

@@ -119,15 +119,6 @@
     @apply font-display text-3xl md:text-4xl font-bold tracking-tight text-fg mb-3;
   }
 
-  .section-eyebrow {
-    @apply text-xs font-mono uppercase tracking-[0.2em] text-accent mb-4 inline-flex items-center gap-2;
-  }
-
-  .section-eyebrow::before {
-    content: '';
-    @apply w-8 h-px bg-accent/50;
-  }
-
   .btn {
     @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-11 sm:min-h-0 rounded-full text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50;
   }
@@ -168,11 +159,6 @@
 }
 
 @layer utilities {
-  .mask-fade-x {
-    -webkit-mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
-    mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
-  }
-
   .noise {
     position: relative;
   }

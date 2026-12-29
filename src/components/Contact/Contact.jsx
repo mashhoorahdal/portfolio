@@ -246,14 +246,11 @@ const Contact = () => {
 
           <div className="relative grid gap-10 md:gap-14 md:grid-cols-[1fr_1.1fr] items-start">
             <div className="text-center md:text-left">
-              <span className="section-eyebrow md:justify-start justify-center">Let&apos;s talk</span>
-              <h2 className="font-display text-4xl md:text-5xl font-bold tracking-tight mt-2">
-                Have a project <br className="hidden md:block" />
-                <span className="text-gradient animate-gradient-shift">in mind?</span>
+              <h2 className="font-display text-4xl md:text-5xl font-bold tracking-tight">
+                Get in touch
               </h2>
               <p className="mt-6 text-fg-muted max-w-md md:mx-0 mx-auto">
-                Open to full-stack & AI roles, contracts, and collaborations.
-                Drop a line — usually reply within a day.
+                Open to full-time AI and full-stack roles. I usually reply within a day.
               </p>
 
               <a

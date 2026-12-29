@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
 import { projects } from '../../portfolio';
 import ProjectCard from '../ProjectContainer/ProjectContainer';
 
@@ -29,9 +28,6 @@ const Projects = () => {
           transition={{ duration: 0.6 }}
           className="mb-10"
         >
-          <span className="section-eyebrow">
-            <Sparkles className="h-3 w-3" /> Selected work
-          </span>
           <h2 className="section-title">Projects I&apos;ve shipped</h2>
           <p className="text-fg-muted max-w-xl">
             Full-stack apps, AI tools, and side experiments — a snapshot of things I&apos;ve built.

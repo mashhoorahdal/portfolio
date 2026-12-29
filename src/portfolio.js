@@ -56,17 +56,10 @@ const projects = [
   },
 ];
 
-const skills = [
-  "Django", "Python", "React", "Redis", "Docker",
-  "Kafka", "Grafana", "FastAPI", "Git", "CI/CD",
-  "RAG (AI)", "Nomad", "Prometheus", "Celery",
-  "Ansible", "OpenTelemetry", "Traefik", "MCP", "PostgreSQL"
-];
-
 const skillCategories = [
   {
     name: "Backend",
-    items: ["Python", "Django", "FastAPI", "Celery", "Kafka", "Redis"],
+    items: ["Python", "Django", "FastAPI", "Celery", "Kafka", "Redis", "PostgreSQL"],
   },
   {
     name: "Frontend",
@@ -247,12 +240,11 @@ const experiences = [
     ],
   },
   {
-    title: "Bachelor of Science",
+    title: "B.Tech. in Computer Science and Engineering",
     company: "Government Engineering College, Sreekrishnapuram, Palakkad",
     location: "Palakkad, Kerala",
     date: "2020 - 2024",
-    description: "Specialized in Computer Science and Engineering.",
   },
 ];
 
-export { header, about, projects, skills, skillCategories, contact, experiences, skillConnections };
+export { header, about, projects, skillCategories, contact, experiences, skillConnections };

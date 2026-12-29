@@ -3,13 +3,13 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Moon, Sun, Menu, X, FlaskConical } from 'lucide-react';
 import { ThemeContext } from '../../contexts/theme';
-import { projects, skills, contact, experiences } from '../../portfolio';
+import { projects, skillCategories, contact, experiences } from '../../portfolio';
 import Logo from '../icons/Logo';
 
 const SECTIONS = [
   { id: 'projects', label: 'Projects', show: () => projects.length },
   { id: 'timeline', label: 'Experience', show: () => experiences?.length },
-  { id: 'skills', label: 'Skills', show: () => skills.length },
+  { id: 'skills', label: 'Skills', show: () => skillCategories.length },
   { id: 'contact', label: 'Contact', show: () => contact.email },
 ];
 

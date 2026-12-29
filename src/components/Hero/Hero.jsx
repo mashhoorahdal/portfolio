@@ -1,51 +1,7 @@
-import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Mail, FileText, MapPin } from 'lucide-react';
 import { GithubIcon, LinkedinIcon } from '../icons/Brand';
 import { about, contact } from '../../portfolio';
-
-const ROLES = [
-  'Platform Engineer',
-  'Full Stack Developer',
-  'AI Engineer',
-  'Backend Architect',
-  'Distributed Systems',
-];
-
-const Typewriter = () => {
-  const [idx, setIdx] = useState(0);
-  const [text, setText] = useState('');
-  const [deleting, setDeleting] = useState(false);
-
-  useEffect(() => {
-    const current = ROLES[idx];
-    const speed = deleting ? 40 : 80;
-    const t = setTimeout(() => {
-      if (!deleting) {
-        const next = current.slice(0, text.length + 1);
-        setText(next);
-        if (next === current) {
-          setTimeout(() => setDeleting(true), 1600);
-        }
-      } else {
-        const next = current.slice(0, text.length - 1);
-        setText(next);
-        if (next === '') {
-          setDeleting(false);
-          setIdx((i) => (i + 1) % ROLES.length);
-        }
-      }
-    }, speed);
-    return () => clearTimeout(t);
-  }, [text, deleting, idx]);
-
-  return (
-    <span className="font-mono text-accent">
-      {text}
-      <span className="ml-0.5 inline-block h-5 w-[2px] -mb-0.5 bg-accent animate-pulse" />
-    </span>
-  );
-};
 
 const Hero = () => {
   const name = about.name.split(' ');
@@ -76,9 +32,9 @@ const Hero = () => {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.6 }}
-          className="mt-6 text-xl md:text-2xl text-fg-muted font-light"
+          className="mt-6 text-xl md:text-2xl font-mono text-accent"
         >
-          <Typewriter />
+          Platform Engineer, AI Agents &amp; Full-Stack
         </motion.div>
 
         <motion.p
@@ -87,10 +43,9 @@ const Hero = () => {
           transition={{ duration: 0.6, delay: 0.75 }}
           className="mt-8 max-w-2xl text-base md:text-lg text-fg-muted leading-relaxed"
         >
-          2+ yrs building scalable SaaS platforms, AI systems, and high-performance backends.
-          I work with <span className="text-fg">Django</span>, <span className="text-fg">FastAPI</span>,
-          microservices, real-time pipelines, and end-to-end monitoring — with a focus on
-          performance, reliability, and automation.
+          I run the platform behind 200+ servers and build AI agents on top of it. I work with{' '}
+          <span className="text-fg">Python</span>, <span className="text-fg">Django</span> and{' '}
+          <span className="text-fg">React</span>.
         </motion.p>
 
         <motion.div
