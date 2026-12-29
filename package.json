@@ -2,7 +2,7 @@
   "home": "https://mashhoorahdal.github.io/portfolio",
   "name": "portfolio",
   "private": true,
-  "version": "1.9.0",
+  "version": "1.10.0",
   "type": "module",
   "scripts": {
     "predeploy": "npm run build",
