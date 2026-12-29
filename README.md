@@ -4,53 +4,60 @@ Personal portfolio of **Mashhoor Ahdal** — Platform Engineer, Full Stack & AI.
 
 Live: https://mashhoorahdal.github.io/portfolio
 
-## Tech Stack
-
-- **Framework**: React 18 + Vite 7
-- **Routing**: React Router 6
-- **Styling**: Tailwind CSS 3
-- **Animation**: Framer Motion, Lenis (smooth scroll)
-- **Icons**: Lucide React
-- **Deploy**: GitHub Pages (`gh-pages`)
-
 ## Features
 
-- Animated hero, projects, skills, timeline, contact sections
-- Working contact form (FormSubmit AJAX) with floating-label inputs, success animation, and client-side spam guards (honeypot, min-fill timer, per-hour cap, duplicate hash, URL limit, keyword blacklist)
-- Custom cursor + background FX
-- Smooth scroll via Lenis with anchor-link hijack
-- `/lab` route with interactive experiments:
-  - Constellation
-  - Conway's Game of Life
-  - Generative Ambient
-  - Glitch Type
-  - Particle Vortex
-- 404 page, scroll-to-top button
+- **Résumé chat** (`/lab/rag-chat`): ask about my work and get the matching lines from my résumé PDF. Runs entirely in the browser.
+- **DAG playground** (`/lab/dag-playground`): build a task graph and run it with retries, backoff and failure propagation.
+- **Mobile layout**: bottom tab bar on phones, with the résumé chat one tap away.
+- **Contact form**: FormSubmit with client-side spam checks, and a mailto fallback when no key is set.
+- Dark and light themes, reduced-motion support, smooth scrolling.
+
+## How the résumé chat works
+
+1. `pdf.js` reads `public/resume.pdf` in the browser.
+2. The text is split into one entry per bullet, skills row or role. Total experience is calculated from the job dates.
+3. `bge-small-en-v1.5` embeds each entry with transformers.js. The model is about 35 MB and is cached after the first question.
+4. Questions are ranked by meaning (cosine similarity) plus shared keywords, with rare words counting for more.
+5. Weak matches are dropped, so unrelated questions should get no result instead of a guess.
+
+This is retrieval only: no language model writes the answers, and questions never leave the browser.
+
+Accuracy is checked against 91 questions with known answers, some of which should match nothing:
+
+```bash
+node scripts/rag-eval.mjs            # tests public/resume.pdf
+node scripts/rag-eval.mjs my.pdf --verbose
+```
+
+It currently gets 86 of 91 right, and exits with an error below 90%. Run it after changing the résumé or the search code.
+
+## Tech Stack
+
+- **Framework**: React 18, Vite 7, React Router 6
+- **Styling**: Tailwind CSS 3, Lucide icons
+- **Animation**: Framer Motion, Lenis
+- **Résumé chat**: transformers.js, pdf.js
+- **Hosting**: GitHub Pages, deployed by GitHub Actions
 
 ## Project Structure
 
 ```
 src/
-├── App.jsx                 # Root layout, Lenis setup, router outlet
-├── main.jsx                # Entry, router config
-├── portfolio.js            # All site content (about, projects, skills, timeline)
-├── components/             # UI components
-│   ├── Hero/  Projects/  Skills/  Timeline/  Contact/
-│   ├── Navbar/  Footer/  ScrollToTop/  CustomCursor/
-│   ├── BackgroundFX/  ProjectContainer/  Lab/  icons/
-├── experiments/            # Interactive lab demos
-│   ├── Constellation.jsx
-│   ├── ConwayLife.jsx
-│   ├── GenerativeAmbient.jsx
-│   ├── GlitchType.jsx
-│   ├── ParticleVortex.jsx
-│   └── index.js            # Experiment registry
-├── pages/
-│   ├── Home.jsx
-│   ├── Lab.jsx
-│   ├── Experiment.jsx      # Dynamic experiment loader
-│   └── NotFound.jsx
-└── contexts/
+├── main.jsx             # Entry and routes
+├── App.jsx              # Layout, smooth scroll
+├── portfolio.js         # Site content: about, projects, skills, experience
+├── components/          # Page sections, navigation, background
+├── pages/               # Home, Lab, Experiment, NotFound
+├── experiments/
+│   ├── index.js         # Experiment registry
+│   ├── RagChat.jsx      # Résumé chat
+│   ├── rag/             # PDF parsing, search, transcript
+│   ├── DagPlayground.jsx
+│   └── dag/             # DAG engine
+├── contexts/            # Theme
+└── utils/
+scripts/rag-eval.mjs     # Résumé chat accuracy test
+public/resume.pdf        # Résumé, also the source for the chat
 ```
 
 ## Getting Started
@@ -78,7 +85,7 @@ Get the hash by submitting once to `https://formsubmit.co/<your-email>` and conf
 ```bash
 bun run dev
 ```
-Opens at `http://localhost:5173`.
+Opens at `http://localhost:5173/portfolio/`.
 
 ### Build
 ```bash
@@ -91,47 +98,26 @@ Output → `dist/`.
 bun run preview
 ```
 
-### Lint
-```bash
-bun run lint
-```
-
 ## Editing Content
 
-All site content lives in `src/portfolio.js`:
+Most site content lives in `src/portfolio.js`:
 
-- `about` — name, role, bio, resume link, socials
-- `projects` — name, description, stack, sourceCode, livePreview
-- `skills` / `skillCategories` — flat list + grouped categories
-- `timeline` — work/education history
+- `about`: name, résumé link, socials
+- `projects`: name, description, stack, sourceCode, livePreview. A `livePreview` starting with `/` opens a page on this site.
+- `skillCategories`: grouped skills
+- `experiences`: work and education history
 
-Update this file, rebuild, redeploy.
+The home page intro is in `src/components/Hero/Hero.jsx`. To update the résumé, replace `public/resume.pdf` and run the accuracy test.
 
 ## Adding an Experiment
 
 1. Create `src/experiments/MyExperiment.jsx` exporting a default React component.
-2. Register it in `src/experiments/index.js` with a slug, title, and component reference.
-3. It auto-appears on `/lab` and is reachable at `/lab/:slug`.
+2. Register it in `src/experiments/index.js` with a slug, title, blurb, tags, accent, and component.
+3. It auto-appears on `/lab` and is reachable at `/lab/:slug`. Add the page to `public/sitemap.xml` too.
 
 ## Deploy
 
-GitHub Pages via `gh-pages` branch:
-
-```bash
-bun run deploy
-```
-
-Runs `predeploy` (build) then publishes `dist/` to the `gh-pages` branch. CI uses GitHub Actions (see `.github/workflows/`).
-
-## Scripts
-
-| Script | Purpose |
-|---|---|
-| `bun run dev` | Vite dev server |
-| `bun run build` | Production build |
-| `bun run preview` | Serve `dist/` locally |
-| `bun run lint` | ESLint check |
-| `bun run deploy` | Build + publish to GitHub Pages |
+Pushing to `main` builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`).
 
 ## Releases
 
@@ -150,4 +136,4 @@ Personal project — all rights reserved unless otherwise noted.
 
 - **LinkedIn**: https://linkedin.com/in/mashhoor-ahdal
 - **GitHub**: https://github.com/mashhoorahdal
-- **Email**: mashhoorahdal2@gmail.com
+- **Email**: mashhoor.ahdal.work@gmail.com
