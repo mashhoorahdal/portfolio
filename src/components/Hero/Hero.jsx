@@ -51,23 +51,8 @@ const Hero = () => {
   const name = about.name.split(' ');
 
   return (
-    <section id="home" className="relative min-h-screen flex items-center pt-24 pb-16">
+    <section id="home" className="relative min-h-[100svh] flex items-center pt-24 pb-16">
       <div className="container-x w-full">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          className="flex items-center gap-2 mb-8"
-        >
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-          </span>
-          <span className="text-xs font-mono text-fg-muted">
-            Available for select engagements
-          </span>
-        </motion.div>
-
         <h1 className="font-display text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold tracking-tight leading-[1.05]">
           {name.map((word, i) => (
             <span key={i} className="inline-block overflow-hidden mr-3 md:mr-5">
@@ -124,14 +109,14 @@ const Hero = () => {
               Resume
             </a>
           )}
-          <div className="flex items-center gap-1 ml-2">
+          <div className="flex items-center gap-1 -ml-3 sm:ml-2">
             {about.social?.github && (
               <a
                 href={about.social.github}
                 target="_blank"
                 rel="noreferrer"
                 aria-label="GitHub"
-                className="p-2.5 rounded-full text-fg-muted hover:text-accent hover:bg-bg-card transition-colors"
+                className="p-3 sm:p-2.5 rounded-full text-fg-muted hover:text-accent hover:bg-bg-card transition-colors"
               >
                 <GithubIcon className="h-5 w-5" />
               </a>
@@ -142,7 +127,7 @@ const Hero = () => {
                 target="_blank"
                 rel="noreferrer"
                 aria-label="LinkedIn"
-                className="p-2.5 rounded-full text-fg-muted hover:text-accent hover:bg-bg-card transition-colors"
+                className="p-3 sm:p-2.5 rounded-full text-fg-muted hover:text-accent hover:bg-bg-card transition-colors"
               >
                 <LinkedinIcon className="h-5 w-5" />
               </a>
@@ -151,7 +136,7 @@ const Hero = () => {
               <a
                 href={`mailto:${contact.email}`}
                 aria-label="Email"
-                className="p-2.5 rounded-full text-fg-muted hover:text-accent hover:bg-bg-card transition-colors"
+                className="p-3 sm:p-2.5 rounded-full text-fg-muted hover:text-accent hover:bg-bg-card transition-colors"
               >
                 <Mail className="h-5 w-5" />
               </a>
@@ -163,7 +148,7 @@ const Hero = () => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.6, delay: 1.1 }}
-          className="mt-14 flex items-center gap-2 text-xs font-mono text-fg-subtle"
+          className="mt-8 sm:mt-14 flex items-center gap-2 text-xs font-mono text-fg-subtle"
         >
           <MapPin className="h-3.5 w-3.5" />
           Kochi, India · GMT+5:30
@@ -174,7 +159,7 @@ const Hero = () => {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.4, duration: 0.8 }}
-        className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-fg-subtle"
+        className="absolute bottom-6 left-1/2 -translate-x-1/2 hidden sm:flex flex-col items-center gap-2 text-fg-subtle"
       >
         <span className="text-[10px] font-mono uppercase tracking-[0.25em]">Scroll</span>
         <div className="h-10 w-px bg-gradient-to-b from-fg-subtle to-transparent" />
