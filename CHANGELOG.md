@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.10.0](https://github.com/mashhoorahdal/portfolio/compare/portfolio-v1.9.0...portfolio-v1.10.0) (2026-12-29)
+
+
+### Features
+
+* add a bottom tab bar on phones ([f1661f5](https://github.com/mashhoorahdal/portfolio/commit/f1661f50482a1102c3b61b89595b8a79829f4922))
+* give the résumé chat its own full-screen page and simplify the Lab ([87cfcb2](https://github.com/mashhoorahdal/portfolio/commit/87cfcb2a42534d6de28afbc1244be9d5248f0e1a))
+
+
+### Bug Fixes
+
+* use plainer wording across the site and correct the degree title ([4d27ddf](https://github.com/mashhoorahdal/portfolio/commit/4d27ddf695c541b3f0f83536b6b5bc5d7d65d5ee))
+
+
+### Documentation
+
+* bring README up to date ([8c8b3ee](https://github.com/mashhoorahdal/portfolio/commit/8c8b3eed870102378c7f46147aa8c2c6ee3d08d7))
+
 ## [1.9.0](https://github.com/mashhoorahdal/portfolio/compare/portfolio-v1.8.0...portfolio-v1.9.0) (2026-12-29)
 
 
