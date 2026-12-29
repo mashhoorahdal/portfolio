@@ -93,7 +93,7 @@ const cardVariants = {
 
 const Lab = () => {
   return (
-    <section className="relative pt-32 pb-24 [perspective:1400px]">
+    <section className="relative pt-24 pb-12 sm:pt-32 sm:pb-24 [perspective:1400px]">
       <div className="container-x">
         <motion.div
           initial={{ opacity: 0, scale: 0.9, y: -8 }}
@@ -125,14 +125,14 @@ const Lab = () => {
           initial={{ opacity: 0, y: 24, filter: 'blur(6px)' }}
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           transition={{ duration: 0.9, delay: 0.45, ease: easeOut }}
-          className="mt-5 text-fg-muted text-lg max-w-2xl"
+          className="mt-5 text-fg-muted text-base sm:text-lg max-w-2xl"
         >
           Interactive demos of the systems I work with for real — RAG retrieval over my
           actual résumé, an event-driven DAG orchestrator with retries and failure
           propagation. No servers, no mocks: everything computes live, client-side.
         </motion.p>
 
-        <div className="mt-14 grid sm:grid-cols-2 gap-5 [perspective:1400px]">
+        <div className="mt-10 sm:mt-14 grid sm:grid-cols-2 gap-5 [perspective:1400px]">
           {experiments.map((ex, i) => (
             <motion.div
               key={ex.slug}
@@ -203,10 +203,15 @@ const Lab = () => {
           >
             <Sparkles className="h-4 w-4 text-accent" />
           </motion.span>
-          More experiments land here as I build them. Got an idea?{' '}
-          <Link to="/#contact" className="text-accent hover:underline">
-            Send it over.
-          </Link>
+          <span>
+            More experiments land here as I build them. Got an idea?{' '}
+            <Link
+              to="/#contact"
+              className="inline-block py-3 -my-3 sm:ml-2 text-accent hover:underline"
+            >
+              Send it over.
+            </Link>
+          </span>
         </motion.div>
       </div>
     </section>

@@ -51,7 +51,7 @@ const Experiment = () => {
   const { Component } = ex;
 
   return (
-    <section className="relative pt-28 pb-24 [perspective:1400px]">
+    <section className="relative pt-20 pb-12 sm:pt-28 sm:pb-24 [perspective:1400px]">
       <div className="container-x max-w-6xl">
         <motion.div
           initial={{ opacity: 0, y: -8 }}
@@ -61,7 +61,7 @@ const Experiment = () => {
         >
           <Link
             to="/lab"
-            className="group inline-flex items-center gap-1.5 text-fg-muted hover:text-fg transition"
+            className="group inline-flex items-center gap-1.5 py-3 -my-3 text-fg-muted hover:text-fg transition"
           >
             <motion.span
               whileHover={{ x: -3 }}
@@ -82,7 +82,7 @@ const Experiment = () => {
           </motion.span>
         </motion.div>
 
-        <header className="mt-6 max-w-3xl">
+        <header className="mt-5 sm:mt-6 max-w-3xl">
           <h1 className="font-display font-extrabold tracking-tight text-3xl sm:text-5xl leading-[1.05]">
             <SplitHeadline>{ex.title}</SplitHeadline>
           </h1>
@@ -90,7 +90,7 @@ const Experiment = () => {
             initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
             transition={{ duration: 0.9, delay: 0.4, ease: easeOut }}
-            className="mt-4 text-fg-muted text-lg"
+            className="mt-3 sm:mt-4 text-fg-muted text-base sm:text-lg"
           >
             {ex.blurb}
           </motion.p>
@@ -98,7 +98,7 @@ const Experiment = () => {
             initial="hidden"
             animate="show"
             variants={{ show: { transition: { staggerChildren: 0.05, delayChildren: 0.55 } } }}
-            className="mt-5 flex flex-wrap gap-2"
+            className="mt-5 hidden sm:flex flex-wrap gap-2"
           >
             {ex.tags.map((t) => (
               <motion.span
@@ -119,7 +119,7 @@ const Experiment = () => {
           initial={{ opacity: 0, y: 40, scale: 0.97, filter: 'blur(10px)' }}
           animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
           transition={{ duration: 1, delay: 0.6, ease: easeOut }}
-          className="mt-10"
+          className="mt-6 sm:mt-10"
         >
           <Component />
         </motion.div>
@@ -129,7 +129,7 @@ const Experiment = () => {
           whileInView="show"
           viewport={{ once: true, margin: '-80px' }}
           variants={{ show: { transition: { staggerChildren: 0.1 } } }}
-          className="mt-16 grid sm:grid-cols-2 gap-4"
+          className="mt-10 sm:mt-16 grid sm:grid-cols-2 gap-4"
         >
           {[
             { dir: 'prev', target: prev, icon: <ArrowLeft className="h-3.5 w-3.5" />, label: 'Previous', align: 'left' },

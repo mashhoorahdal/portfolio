@@ -38,12 +38,12 @@ const Projects = () => {
           </p>
         </motion.div>
 
-        <div className="mb-8 flex flex-wrap gap-2">
+        <div className="mb-6 -mx-6 px-6 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mb-8 sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible">
           {allStacks.map((tag) => (
             <button
               key={tag}
               onClick={() => setFilter(tag)}
-              className={`px-3 py-1.5 rounded-full text-xs font-mono border transition-all ${
+              className={`shrink-0 min-h-11 sm:min-h-0 px-4 sm:px-3 py-1.5 rounded-full text-xs font-mono border transition-all ${
                 filter === tag
                   ? 'bg-accent text-bg border-accent'
                   : 'border-border text-fg-muted hover:border-accent/50 hover:text-fg'

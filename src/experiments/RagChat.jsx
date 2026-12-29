@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ArrowUp } from 'lucide-react';
 import {
   MODEL_ID,
   isMatch,
@@ -19,6 +20,9 @@ const SUGGESTIONS = [
   'Open source contributions?',
 ];
 
+// On phones the transcript flows with the page instead of scrolling itself.
+const flowsWithPage = (box) => getComputedStyle(box).overflowY === 'visible';
+
 const RagChat = () => {
   const [entries, setEntries] = useState([]);
   const [input, setInput] = useState('');
@@ -35,17 +39,18 @@ const RagChat = () => {
   const transcriptRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Bring the latest question to the top of the transcript. Scrolls that box
-  // only: scrollIntoView would drag the whole page along.
+  // Bring the latest question to the top. On phones the transcript is part of
+  // the page, so the page scrolls. Elsewhere it is a box of its own, and
+  // scrollIntoView would drag the whole page along.
   useEffect(() => {
     const box = transcriptRef.current;
     const questions = box?.querySelectorAll('[data-entry="user"]');
     if (!questions?.length) return;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    box.scrollTo({
-      top: questions[questions.length - 1].offsetTop - 16,
-      behavior: calm ? 'auto' : 'smooth',
-    });
+    const behavior = calm ? 'auto' : 'smooth';
+    const latest = questions[questions.length - 1];
+    if (flowsWithPage(box)) latest.scrollIntoView({ behavior });
+    else box.scrollTo({ top: latest.offsetTop - 16, behavior });
   }, [entries, phase]);
 
   const add = (...items) =>
@@ -104,6 +109,9 @@ const RagChat = () => {
       const last = list.findLast((e) => e.type === 'user' && e.text === pending);
       return pending && last ? [last] : [];
     });
+    // Next frame, once the transcript has shrunk.
+    const box = transcriptRef.current;
+    if (flowsWithPage(box)) requestAnimationFrame(() => box.scrollIntoView());
   };
 
   const submit = (raw) => {
@@ -117,7 +125,9 @@ const RagChat = () => {
     history.at = history.items.length;
     history.draft = '';
     setInput('');
-    inputRef.current?.focus({ preventScroll: true });
+    // Touch: close the keyboard so it doesn't cover the answer.
+    if (window.matchMedia('(pointer: coarse)').matches) inputRef.current?.blur();
+    else inputRef.current?.focus({ preventScroll: true });
 
     if (!isCommand) {
       add({ type: 'user', text });
@@ -157,7 +167,7 @@ const RagChat = () => {
     : [];
 
   return (
-    <div className="rounded-xl border border-border-strong bg-bg font-mono text-[13px] leading-relaxed shadow-glow">
+    <div className="-mx-3 sm:mx-0 rounded-xl border border-border-strong bg-bg font-mono text-sm sm:text-[13px] leading-relaxed shadow-glow">
       <div
         ref={transcriptRef}
         data-lenis-prevent
@@ -166,11 +176,11 @@ const RagChat = () => {
         aria-label="Résumé search transcript"
         tabIndex={0}
         onClick={focusPrompt}
-        className="relative h-[min(34rem,70vh)] overflow-y-auto rounded-t-xl p-3 sm:p-5 space-y-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+        className="relative scroll-mt-20 sm:h-[min(34rem,70vh)] sm:overflow-y-auto rounded-t-xl p-3 sm:p-5 space-y-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
       >
         <Welcome suggestions={SUGGESTIONS} onAsk={submit} />
         {entries.map((entry) => (
-          <div key={entry.id} data-entry={entry.type}>
+          <div key={entry.id} data-entry={entry.type} className="scroll-mt-20">
             <Entry entry={entry} />
           </div>
         ))}
@@ -180,7 +190,7 @@ const RagChat = () => {
         )}
       </div>
 
-      <div className="relative p-3 sm:px-5 sm:pb-4">
+      <div className="sticky bottom-0 sm:relative rounded-b-xl bg-bg p-3 sm:px-5 sm:pb-4">
         {matchingCommands.length > 0 && (
           <ul className="absolute bottom-full inset-x-3 sm:inset-x-5 rounded-lg border border-border-strong bg-bg-alt px-3 py-2 text-fg-muted">
             {matchingCommands.map(({ name, text }) => (
@@ -188,7 +198,7 @@ const RagChat = () => {
                 <button
                   type="button"
                   onClick={() => submit(name)}
-                  className="grid w-full grid-cols-[5rem_minmax(0,1fr)] text-left hover:text-fg rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="grid w-full items-center min-h-11 sm:min-h-0 grid-cols-[5rem_minmax(0,1fr)] text-left hover:text-fg rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <span className="text-accent">{name}</span>
                   <span>{text}</span>
@@ -223,10 +233,17 @@ const RagChat = () => {
             enterKeyHint="send"
             className="min-w-0 flex-1 bg-transparent py-2.5 text-base sm:text-[13px] text-fg caret-accent placeholder:text-fg-muted outline-none"
           />
+          <button
+            type="submit"
+            aria-label="Send"
+            className="sm:hidden -mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-accent"
+          >
+            <ArrowUp className="h-5 w-5" />
+          </button>
         </form>
         <p className="mt-2 flex flex-wrap justify-between gap-x-4 px-3 text-xs text-fg-muted">
           <span>/help for commands</span>
-          <span>
+          <span className={working ? '' : 'hidden sm:inline'}>
             {working
               ? 'Working on your question'
               : indexRef.current

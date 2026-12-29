@@ -36,10 +36,10 @@ const Step = ({ status = 'done', title, children }) => (
 );
 
 export const Welcome = ({ suggestions, onAsk }) => (
-  <div className="rounded-lg border border-accent/40 p-4 sm:p-5 grid gap-5 sm:gap-8 sm:grid-cols-[auto_minmax(0,1fr)]">
+  <div className="rounded-lg border border-accent/40 p-4 sm:p-5 grid gap-4 sm:gap-8 sm:grid-cols-[auto_minmax(0,1fr)]">
     <div className="space-y-3">
       <AsciiLogo />
-      <p className="text-fg-muted">résumé search</p>
+      <p className="hidden sm:block text-fg-muted">résumé search</p>
     </div>
     <div className="space-y-4 min-w-0">
       <p className="text-fg-muted">
@@ -48,10 +48,10 @@ export const Welcome = ({ suggestions, onAsk }) => (
       </p>
       <div>
         <p className="text-fg">Try asking</p>
-        <ul className="mt-1 space-y-1">
+        <ul className="mt-1 sm:space-y-1">
           {suggestions.map((question) => (
             <li key={question}>
-              <button type="button" onClick={() => onAsk(question)} className={linkButton}>
+              <button type="button" onClick={() => onAsk(question)} className={`w-full sm:w-auto min-h-11 sm:min-h-0 ${linkButton}`}>
                 {question}
               </button>
             </li>
@@ -190,7 +190,7 @@ export const Loading = ({ stage, progress }) => {
 export const Failure = ({ message, onRetry }) => (
   <Step status="error" title="Search failed">
     <p className="break-words">{message}</p>
-    <button type="button" onClick={onRetry} className={`mt-2 ${linkButton}`}>
+    <button type="button" onClick={onRetry} className={`mt-2 min-h-11 sm:min-h-0 ${linkButton}`}>
       Retry
     </button>
   </Step>

@@ -60,8 +60,11 @@
   .lenis.lenis-smooth {
     scroll-behavior: auto !important;
   }
-  .lenis.lenis-smooth [data-lenis-prevent] {
-    overscroll-behavior: contain;
+  /* Mouse only: on touch, a swipe that reaches the end should move the page. */
+  @media (pointer: fine) {
+    .lenis.lenis-smooth [data-lenis-prevent] {
+      overscroll-behavior: contain;
+    }
   }
   .lenis.lenis-stopped {
     overflow: hidden;
@@ -109,7 +112,7 @@
   }
 
   .section {
-    @apply py-24 md:py-32 relative;
+    @apply py-14 md:py-32 relative;
   }
 
   .section-title {
@@ -126,7 +129,7 @@
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-11 sm:min-h-0 rounded-full text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50;
   }
 
   .btn-primary {
@@ -138,7 +141,7 @@
   }
 
   .card {
-    @apply bg-bg-card/60 backdrop-blur-sm border border-border rounded-2xl transition-all duration-300 hover:border-accent/30;
+    @apply bg-bg-card/80 sm:bg-bg-card/60 sm:backdrop-blur-sm border border-border rounded-2xl transition-all duration-300 hover:border-accent/30;
   }
 
   .chip {

@@ -12,13 +12,13 @@ const NotFound = () => (
       <div className="mt-6 flex items-center justify-center gap-3">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-accent text-white text-sm font-medium hover:bg-accent-hover transition"
+          className="inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 px-4 py-2 rounded-full bg-accent text-white text-sm font-medium hover:bg-accent-hover transition"
         >
           <Home className="h-4 w-4" /> Home
         </Link>
         <Link
           to="/lab"
-          className="inline-flex items-center px-4 py-2 rounded-full border border-border text-sm hover:bg-bg-card transition"
+          className="inline-flex items-center min-h-11 sm:min-h-0 px-4 py-2 rounded-full border border-border text-sm hover:bg-bg-card transition"
         >
           Lab
         </Link>

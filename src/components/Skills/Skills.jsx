@@ -8,6 +8,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { skills, skillCategories } from '../../portfolio';
+import { revealWhen } from '../../utils/reveal';
 
 const ICONS = {
   Backend: Server,
@@ -48,9 +49,9 @@ const Skills = () => {
                 key={cat.name}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-50px' }}
+                viewport={revealWhen('-50px')}
                 transition={{ duration: 0.5, delay: i * 0.08 }}
-                className="card p-6 group"
+                className="card p-5 md:p-6 group"
               >
                 <div className="flex items-center gap-3 mb-4">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 border border-accent/20 text-accent group-hover:scale-110 transition-transform">

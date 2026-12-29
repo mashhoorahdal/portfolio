@@ -3,8 +3,9 @@ import { motion, useMotionTemplate, useMotionValue } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { GithubIcon } from '../icons/Brand';
+import { revealWhen } from '../../utils/reveal';
 
-const iconLink = 'p-2 rounded-full hover:text-accent hover:bg-bg-alt transition-colors';
+const iconLink = 'p-3.5 md:p-2 rounded-full hover:text-accent hover:bg-bg-alt transition-colors';
 
 const ProjectCard = ({ project, index = 0, featured = false }) => {
   const ref = useRef(null);
@@ -37,9 +38,9 @@ const ProjectCard = ({ project, index = 0, featured = false }) => {
       onMouseMove={handleMouseMove}
       initial={{ opacity: 0, y: 30 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-50px' }}
+      viewport={revealWhen('-50px')}
       transition={{ duration: 0.55, delay: index * 0.08, ease: [0.16, 1, 0.3, 1] }}
-      className={`group relative card overflow-hidden p-6 md:p-8 ${spanClass} hover:-translate-y-1`}
+      className={`group relative card overflow-hidden p-5 md:p-8 ${spanClass} hover:-translate-y-1`}
     >
       <motion.div
         className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
@@ -55,7 +56,7 @@ const ProjectCard = ({ project, index = 0, featured = false }) => {
           >
             {project.name}
           </h3>
-          <div className="flex items-center gap-1.5 text-fg-muted">
+          <div className="flex items-center gap-1.5 -mt-1.5 -mr-3 md:m-0 text-fg-muted">
             {project.sourceCode && (
               <a
                 href={project.sourceCode}

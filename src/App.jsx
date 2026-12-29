@@ -27,6 +27,7 @@ const App = () => {
     rafId = requestAnimationFrame(raf);
 
     const onAnchorClick = (e) => {
+      if (e.defaultPrevented) return; // the menu is opening another page
       const link = e.target.closest('a[href^="#"]');
       if (!link) return;
       const href = link.getAttribute('href');
@@ -90,7 +91,7 @@ const App = () => {
   }, [location.pathname]);
 
   return (
-    <div id="top" className="relative min-h-screen overflow-x-hidden">
+    <div id="top" className="relative min-h-screen overflow-x-hidden supports-[overflow:clip]:overflow-x-clip">
       <BackgroundFX />
       <Navbar />
       <main className="relative z-10">

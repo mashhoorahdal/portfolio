@@ -258,21 +258,21 @@ const Contact = () => {
 
               <a
                 href={`mailto:${contact.email}`}
-                className="mt-8 inline-flex flex-wrap items-center gap-2 text-sm font-mono text-fg-muted hover:text-accent transition-colors group break-all max-w-full md:justify-start justify-center"
+                className="mt-5 sm:mt-8 min-h-11 sm:min-h-0 inline-flex sm:flex-wrap items-center gap-2 text-[13px] sm:text-sm font-mono text-fg-muted hover:text-accent transition-colors group break-all max-w-full md:justify-start justify-center"
               >
                 <Mail className="h-4 w-4" />
                 {contact.email}
-                <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <ArrowUpRight className="hidden sm:block h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
 
-              <div className="mt-6 flex md:justify-start justify-center gap-2 text-fg-muted">
+              <div className="mt-2 sm:mt-6 flex md:justify-start justify-center gap-2 text-fg-muted">
                 {about.social?.github && (
                   <a
                     href={about.social.github}
                     target="_blank"
                     rel="noreferrer"
                     aria-label="GitHub"
-                    className="p-2.5 rounded-full hover:text-accent hover:bg-bg-alt transition-colors"
+                    className="p-3 sm:p-2.5 rounded-full hover:text-accent hover:bg-bg-alt transition-colors"
                   >
                     <GithubIcon className="h-5 w-5" />
                   </a>
@@ -283,7 +283,7 @@ const Contact = () => {
                     target="_blank"
                     rel="noreferrer"
                     aria-label="LinkedIn"
-                    className="p-2.5 rounded-full hover:text-accent hover:bg-bg-alt transition-colors"
+                    className="p-3 sm:p-2.5 rounded-full hover:text-accent hover:bg-bg-alt transition-colors"
                   >
                     <LinkedinIcon className="h-5 w-5" />
                   </a>
@@ -511,7 +511,7 @@ const FloatingField = ({
             name === 'email' ? 'email' : name === 'name' ? 'name' : 'off'
           }
           placeholder=" "
-          className="peer w-full bg-transparent outline-none px-4 pl-11 pt-6 pb-2 text-sm text-fg
+          className="peer w-full bg-transparent outline-none px-4 pl-11 pt-6 pb-2 text-base sm:text-sm text-fg
             placeholder-transparent disabled:opacity-60 rounded-xl"
         />
         <label
@@ -602,9 +602,9 @@ const FloatingTextarea = ({
           maxLength={maxLength}
           rows={4}
           placeholder=" "
-          className="peer w-full bg-transparent outline-none px-4 pl-11 pt-7 pb-7 text-sm text-fg
+          className="peer w-full bg-transparent outline-none px-4 pl-11 pt-7 pb-7 text-base sm:text-sm text-fg
             placeholder-transparent disabled:opacity-60 rounded-xl resize-none min-h-[140px] max-h-[280px]
-            leading-relaxed"
+            leading-relaxed sm:leading-relaxed"
         />
         <label
           htmlFor={name}
